@@ -1,7 +1,7 @@
 # VeritasERP: Robustness-Aware Enterprise AI Agent
 
-> **Implementation Status:** **Phase 1 (Enterprise Foundation) Complete.**
-> Domain models, SQLAlchemy/Alembic persistence schema, seeded Digital Twin (`small_v1`/`medium_v1`/`large_v1`) with strict leakage isolation, `ERPDataProvider` + OData V2/V4 `SAPSandboxProvider`, and CI checks are implemented and tested. Phases 2–8 (Knowledge Graph, MILP Optimization, SimPy DES, Robustness Verification, Agent Orchestration, Frontend, Benchmarks) are upcoming.
+> **Implementation Status:** **Phase 2 (Enterprise Knowledge Graph) Complete.**
+> Domain models, SQLAlchemy/Alembic persistence schema, seeded Digital Twin (`small_v1`/`medium_v1`/`large_v1`) with strict leakage isolation, `ERPDataProvider` + OData V2/V4 `SAPSandboxProvider`, and the NetworkX Enterprise Knowledge Graph (BFS/DFS propagation, cycle detection, temporal slack/critical path analysis, dependency importance scoring, and domain queries) are implemented and tested. Phases 3–8 (MILP Optimization, SimPy DES, Robustness Verification, Agent Orchestration, Frontend, Benchmarks) are upcoming.
 
 ## Overview
 
