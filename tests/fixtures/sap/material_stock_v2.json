@@ -1,0 +1,14 @@
+{
+  "d": {
+    "results": [
+      {
+        "Material": "TG-17",
+        "Plant": "1010",
+        "StorageLocation": "101A",
+        "MatlWrhsStkQtyInMatlBaseUnit": "240.0",
+        "MaterialBaseUnit": "EA",
+        "InventoryStockType": "01"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "value": [
+    {
+      "PurchaseOrder": "4500100999",
+      "Supplier": "1003001",
+      "PurchaseOrderDate": "2026-01-10T00:00:00Z",
+      "DocumentCurrency": "USD",
+      "PurchasingProcessingStatus": "05",
+      "_PurchaseOrderItem": [
+        {
+          "PurchaseOrderItem": "00010",
+          "Material": "MAT+01",
+          "OrderQuantity": 80,
+          "PurchaseOrderQuantityUnit": "EA",
+          "NetPriceAmount": 65.0,
+          "ScheduleLineDeliveryDate": "2026-01-20T00:00:00Z"
+        }
+      ]
+    }
+  ]
+}

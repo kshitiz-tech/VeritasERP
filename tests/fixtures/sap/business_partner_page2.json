@@ -1,0 +1,13 @@
+{
+  "d": {
+    "results": [
+      {
+        "BusinessPartner": "1003001",
+        "BusinessPartnerFullName": "Demo Fluid Controls Inc.",
+        "BusinessPartnerCategory": "2",
+        "Country": "US",
+        "IsMarkedForArchiving": false
+      }
+    ]
+  }
+}

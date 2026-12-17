@@ -1,0 +1,16 @@
+{
+  "config_version": "medium_v1",
+  "scale": "MEDIUM",
+  "reference_time": "2026-01-01T00:00:00+00:00",
+  "num_suppliers": 12,
+  "num_raw_materials": 15,
+  "num_finished_goods": 5,
+  "num_warehouses": 4,
+  "num_facilities": 2,
+  "num_customers": 10,
+  "num_purchase_orders": 16,
+  "num_production_orders": 10,
+  "num_sales_orders": 14,
+  "inventory_measurement_noise_std": 0.08,
+  "missing_uncertainty_rate": 0.15
+}

@@ -1,0 +1,16 @@
+{
+  "config_version": "large_v1",
+  "scale": "LARGE",
+  "reference_time": "2026-01-01T00:00:00+00:00",
+  "num_suppliers": 30,
+  "num_raw_materials": 40,
+  "num_finished_goods": 12,
+  "num_warehouses": 8,
+  "num_facilities": 4,
+  "num_customers": 25,
+  "num_purchase_orders": 45,
+  "num_production_orders": 28,
+  "num_sales_orders": 35,
+  "inventory_measurement_noise_std": 0.1,
+  "missing_uncertainty_rate": 0.2
+}

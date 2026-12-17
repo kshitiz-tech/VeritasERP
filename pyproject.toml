@@ -1,0 +1,74 @@
+[project]
+name = "veritas-erp"
+version = "0.1.0"
+description = "Robustness-aware enterprise AI agent for SAP procurement and supply chain disruption mitigation"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12,<3.13"
+authors = [
+  { name = "VeritasERP Contributors" },
+]
+dependencies = [
+  "pydantic>=2.9.0,<3.0.0",
+  "pydantic-settings>=2.5.0,<3.0.0",
+  "httpx>=0.27.2,<0.29.0",
+  "tenacity>=9.0.0,<10.0.0",
+  "sqlalchemy>=2.0.35,<2.1.0",
+  "alembic>=1.13.3,<2.0.0",
+  "psycopg[binary]>=3.2.3,<4.0.0",
+  "numpy>=2.1.0,<3.0.0",
+  "structlog>=24.4.0,<26.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.3,<9.0.0",
+  "pytest-asyncio>=0.24.0,<1.0.0",
+  "pytest-cov>=5.0.0,<7.0.0",
+  "respx>=0.21.1,<0.23.0",
+  "ruff>=0.7.0,<1.0.0",
+  "mypy>=1.12.0,<2.0.0",
+]
+# Isolated AGPL-3.0 optional extra for offline event-log process mining only (ADR-0003)
+process-mining = [
+  "pm4py>=2.7.11",
+]
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+  "unit: fast offline unit tests",
+  "integration: integration and migration tests",
+  "sap_sandbox: live SAP Business Accelerator Hub tests requiring SAP_SANDBOX_API_KEY",
+]
+addopts = "-m 'not sap_sandbox'"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["backend", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "N", "W", "RUF"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+plugins = ["pydantic.mypy"]
+files = ["backend"]
+
+[[tool.mypy.overrides]]
+module = ["alembic.*"]
+ignore_missing_imports = true

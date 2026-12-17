@@ -1,0 +1,14 @@
+{
+  "d": {
+    "results": [
+      {
+        "BusinessPartner": "1003000",
+        "BusinessPartnerFullName": "Demo Precision Valves GmbH",
+        "BusinessPartnerCategory": "2",
+        "Country": "DE",
+        "IsMarkedForArchiving": false
+      }
+    ],
+    "__next": "/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_BusinessPartner?$skiptoken=1"
+  }
+}

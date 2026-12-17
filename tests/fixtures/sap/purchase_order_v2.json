@@ -1,0 +1,25 @@
+{
+  "d": {
+    "results": [
+      {
+        "PurchaseOrder": "4500100268",
+        "Supplier": "1003000",
+        "PurchaseOrderDate": "/Date(1767225600000)/",
+        "DocumentCurrency": "EUR",
+        "PurchasingProcessingStatus": "05",
+        "to_PurchaseOrderItem": {
+          "results": [
+            {
+              "PurchaseOrderItem": "00010",
+              "Material": "TG-17",
+              "OrderQuantity": "120",
+              "PurchaseOrderQuantityUnit": "EA",
+              "NetPriceAmount": "48.50",
+              "ScheduleLineDeliveryDate": "/Date(1768003200000)/"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

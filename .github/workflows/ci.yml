@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-qa:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: veritas
+          POSTGRES_PASSWORD: veritas_dev_password
+          POSTGRES_DB: veritas_erp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      VERITAS_TEST_DATABASE_URL: postgresql+psycopg://veritas:veritas_dev_password@localhost:5432/veritas_erp_test
+      VERITAS_DATABASE_URL: postgresql+psycopg://veritas:veritas_dev_password@localhost:5432/veritas_erp_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - name: Set up Python 3.12 and sync dependencies
+        run: uv sync --extra dev --locked
+      - name: Ruff lint & format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Mypy strict typecheck
+        run: uv run mypy backend
+      - name: Alembic upgrade/downgrade round-trip (PostgreSQL 16)
+        run: |
+          uv run alembic -c backend/persistence/alembic.ini upgrade head
+          uv run alembic -c backend/persistence/alembic.ini downgrade base
+          uv run alembic -c backend/persistence/alembic.ini upgrade head
+      - name: Run unit & integration tests
+        run: uv run pytest tests/unit tests/integration --cov=backend/domain --cov=backend/integrations --cov=backend/persistence --cov-report=term-missing

@@ -1,0 +1,16 @@
+{
+  "config_version": "small_v1",
+  "scale": "SMALL",
+  "reference_time": "2026-01-01T00:00:00+00:00",
+  "num_suppliers": 4,
+  "num_raw_materials": 4,
+  "num_finished_goods": 2,
+  "num_warehouses": 2,
+  "num_facilities": 1,
+  "num_customers": 3,
+  "num_purchase_orders": 4,
+  "num_production_orders": 3,
+  "num_sales_orders": 4,
+  "inventory_measurement_noise_std": 0.05,
+  "missing_uncertainty_rate": 0.1
+}
