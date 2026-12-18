@@ -1,15 +1,28 @@
 import { useMemo, useState } from "react";
-import { Card, CardHeader, FlexBox, MessageStrip, Tag, Title } from "@ui5/webcomponents-react";
-import { OperatingModeBadge } from "../components/Badges";
+import {
+  Card,
+  CardHeader,
+  FlexBox,
+  MessageStrip,
+  ObjectStatus,
+  SegmentedButton,
+  SegmentedButtonItem,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  TableHeaderRow,
+  TableRow,
+} from "@ui5/webcomponents-react";
+import { FioriObjectHeader } from "../components/Badges";
 import type { GraphImpactResponse, GraphNodeView } from "../types/veritas";
 
 const EDGE_COLORS: Record<string, string> = {
-  SUPPLIES: "#0a6ed1",
+  SUPPLIES: "#0070f2",
   CONTAINS: "#475569",
-  REQUIRES: "#d97706",
-  PRODUCES: "#107e3e",
+  REQUIRES: "#e76500",
+  PRODUCES: "#188918",
   FULFILLS: "#7c3aed",
-  DELIVERS_TO: "#bb0000",
+  DELIVERS_TO: "#aa0808",
   DEPENDS_ON: "#0891b2",
 };
 
@@ -62,52 +75,52 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
 
   return (
     <div className="page-grid">
-      <div className="page-hero">
-        <div>
-          <Title level="H3">Enterprise Knowledge Graph & Temporal Ripple Impact</Title>
-          <p className="muted">
-            Affected Sales Orders: {data.propagation.affected_sales_orders.join(", ") || "None"} ·
-            Revenue at Risk: ${data.propagation.total_revenue_at_risk.toLocaleString()} · Daily
-            Penalty Exposure: ${data.propagation.max_daily_penalty_exposure.toLocaleString()}/d
-          </p>
-        </div>
-        <FlexBox alignItems="Center" style={{ gap: "0.5rem" }}>
-          <OperatingModeBadge mode={data.operating_mode} />
-          <Tag colorScheme={data.propagation.cycles_detected.length === 0 ? "8" : "2"}>
-            {data.propagation.cycles_detected.length === 0
-              ? "DAG ACYCLIC VERIFIED"
-              : `${data.propagation.cycles_detected.length} CYCLES`}
-          </Tag>
-        </FlexBox>
-      </div>
+      <FioriObjectHeader
+        section="Supply Network Graph"
+        title="Enterprise Knowledge Graph & Ripple Propagation"
+        subtitle="NetworkX heterogeneous supply graph · BFS/DFS downstream exposure & temporal slack"
+        mode={data.operating_mode}
+        attributes={[
+          { label: "Affected Sales Orders", value: data.propagation.affected_sales_orders.join(", ") || "None" },
+          { label: "Revenue at Risk", value: `$${data.propagation.total_revenue_at_risk.toLocaleString()}` },
+          { label: "Max Daily Penalty", value: `$${data.propagation.max_daily_penalty_exposure.toLocaleString()}/d` },
+          { label: "DAG Cycle Check", value: data.propagation.cycles_detected.length === 0 ? "Acyclic" : `${data.propagation.cycles_detected.length} cycles` },
+        ]}
+        actions={
+          <ObjectStatus
+            state={data.propagation.cycles_detected.length === 0 ? "Positive" : "Negative"}
+            showDefaultIcon
+          >
+            {data.propagation.cycles_detected.length === 0 ? "DAG VERIFIED" : "CYCLES DETECTED"}
+          </ObjectStatus>
+        }
+      />
 
       <Card
         header={
           <CardHeader
-            titleText="Interactive Causal Impact Subgraph"
-            subtitleText="Click any node to inspect propagated delay, temporal slack, and importance centrality"
+            titleText="Supply Network Causal Subgraph"
+            subtitleText="Click any SAP entity node to inspect propagated delay, slack, and centrality"
           />
         }
       >
         <div className="card-body">
-          <FlexBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" style={{ marginBottom: "0.75rem", gap: "0.5rem" }}>
-            <div className="tab-strip" style={{ marginBottom: 0 }}>
-              <button
-                type="button"
-                className={`tab-btn ${!criticalOnly ? "active" : ""}`}
-                onClick={() => setCriticalOnly(false)}
-              >
-                Full Impact Subgraph ({data.nodes.length} nodes)
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${criticalOnly ? "active" : ""}`}
-                onClick={() => setCriticalOnly(true)}
-              >
-                Critical Path Only ({data.propagation.critical_path_node_ids.length} nodes)
-              </button>
-            </div>
-            <FlexBox wrap="Wrap" style={{ gap: "0.4rem" }}>
+          <FlexBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" style={{ marginBottom: "0.85rem", gap: "0.5rem" }}>
+            <SegmentedButton
+              onSelectionChange={(e) => {
+                const mode = e.detail.selectedItems[0]?.dataset.mode;
+                setCriticalOnly(mode === "critical");
+              }}
+            >
+              <SegmentedButtonItem data-mode="all" selected={!criticalOnly}>
+                Full Subgraph ({data.nodes.length})
+              </SegmentedButtonItem>
+              <SegmentedButtonItem data-mode="critical" selected={criticalOnly}>
+                Critical Path ({data.propagation.critical_path_node_ids.length})
+              </SegmentedButtonItem>
+            </SegmentedButton>
+
+            <FlexBox wrap="Wrap" style={{ gap: "0.55rem" }}>
               {Object.entries(EDGE_COLORS).map(([etype, col]) => (
                 <span key={etype} className="mono" style={{ fontSize: "0.74rem", color: col }}>
                   ● {etype}
@@ -120,7 +133,7 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
             <svg
               width={layout.width}
               height={layout.height}
-              style={{ background: "#f7fafe", borderRadius: 10, border: "1px solid #dce3ec" }}
+              style={{ background: "#f7f9fb", borderRadius: 10, border: "1px solid #d9e0e6" }}
             >
               <defs>
                 <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
@@ -135,7 +148,7 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
                   textAnchor="middle"
                   fontSize={11}
                   fontWeight={700}
-                  fill="#475569"
+                  fill="#556b82"
                 >
                   HOP {hop}
                 </text>
@@ -181,10 +194,10 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
                     ? "#fff4e5"
                     : "#ffffff";
                 const stroke = isSelected
-                  ? "#0a6ed1"
+                  ? "#0070f2"
                   : node.is_on_critical_path
-                    ? "#d97706"
-                    : "#94a3b8";
+                    ? "#e76500"
+                    : "#89919a";
                 return (
                   <g
                     key={node.node_id}
@@ -200,10 +213,10 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
                       stroke={stroke}
                       strokeWidth={isSelected ? 2.8 : 1.6}
                     />
-                    <text x={76} y={20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#0f172a">
+                    <text x={76} y={20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#1d2d3e">
                       {node.entity_id}
                     </text>
-                    <text x={76} y={37} textAnchor="middle" fontSize={10} fill="#475569">
+                    <text x={76} y={37} textAnchor="middle" fontSize={10} fill="#556b82">
                       {node.node_type} · +{node.propagated_delay_days}d
                     </text>
                   </g>
@@ -216,7 +229,7 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
 
       {selectedNode && (
         <MessageStrip design="Information" hideCloseButton>
-          <strong>Inspected Node {selectedNode.node_id}</strong> — Hop:{" "}
+          <strong>Selected Entity {selectedNode.node_id}</strong> — Hop:{" "}
           {selectedNode.hop_distance ?? 0} | Propagated Delay: +{selectedNode.propagated_delay_days}d |
           Temporal Slack:{" "}
           {selectedNode.slack_days !== null ? `${selectedNode.slack_days}d` : "N/A"} |
@@ -225,93 +238,91 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
         </MessageStrip>
       )}
 
-      <Card header={<CardHeader titleText="Critical Path & Downstream Slack Waterfall" />}>
+      <Card header={<CardHeader titleText="Critical Path & Downstream Slack Table" />}>
         <div className="card-body">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Node</th>
-                <th>Type</th>
-                <th>Hop</th>
-                <th>Propagated Delay</th>
-                <th>Slack</th>
-                <th>Importance</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.nodes.map((n) => (
-                <tr key={n.node_id}>
-                  <td><strong>{n.entity_id}</strong></td>
-                  <td>{n.node_type}</td>
-                  <td>{n.hop_distance ?? 0}</td>
-                  <td>+{n.propagated_delay_days}d</td>
-                  <td>{n.slack_days !== null ? `${n.slack_days}d` : "—"}</td>
-                  <td>{n.importance_score.toFixed(3)}</td>
-                  <td>
-                    {n.is_on_critical_path ? (
-                      <Tag colorScheme="2">CRITICAL PATH</Tag>
-                    ) : (
-                      <Tag colorScheme="8">BUFFER</Tag>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Table
+            alternateRowColors
+            headerRow={
+              <TableHeaderRow sticky>
+                <TableHeaderCell>Entity</TableHeaderCell>
+                <TableHeaderCell>Node Type</TableHeaderCell>
+                <TableHeaderCell>Hop</TableHeaderCell>
+                <TableHeaderCell>Propagated Delay</TableHeaderCell>
+                <TableHeaderCell>Temporal Slack</TableHeaderCell>
+                <TableHeaderCell>Importance</TableHeaderCell>
+                <TableHeaderCell>Path Status</TableHeaderCell>
+              </TableHeaderRow>
+            }
+          >
+            {data.nodes.map((n) => (
+              <TableRow key={n.node_id} navigated={n.node_id === selectedNode?.node_id}>
+                <TableCell><strong>{n.entity_id}</strong></TableCell>
+                <TableCell>{n.node_type}</TableCell>
+                <TableCell>{n.hop_distance ?? 0}</TableCell>
+                <TableCell>+{n.propagated_delay_days}d</TableCell>
+                <TableCell>{n.slack_days !== null ? `${n.slack_days}d` : "—"}</TableCell>
+                <TableCell>{n.importance_score.toFixed(3)}</TableCell>
+                <TableCell>
+                  <ObjectStatus state={n.is_on_critical_path ? "Critical" : "Positive"} showDefaultIcon>
+                    {n.is_on_critical_path ? "CRITICAL PATH" : "BUFFERED"}
+                  </ObjectStatus>
+                </TableCell>
+              </TableRow>
+            ))}
+          </Table>
         </div>
       </Card>
 
       <div className="two-col">
-        <Card header={<CardHeader titleText="Eligible Alternative Suppliers" />}>
+        <Card header={<CardHeader titleText="Qualified Alternative Suppliers" />}>
           <div className="card-body">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Supplier</th>
-                  <th>Lead Time</th>
-                  <th>Switching Cost</th>
-                  <th>MOQ / Cap</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.alternative_suppliers.map((s) => (
-                  <tr key={s.supplier_id}>
-                    <td>{s.supplier_id}</td>
-                    <td>{s.lead_time_days}d</td>
-                    <td>${s.switching_cost.toLocaleString()}</td>
-                    <td>
-                      {s.min_order_quantity} / {s.max_capacity_units}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Table
+              alternateRowColors
+              noDataText="No qualified alternative suppliers found."
+              headerRow={
+                <TableHeaderRow sticky>
+                  <TableHeaderCell>Vendor</TableHeaderCell>
+                  <TableHeaderCell>Lead Time</TableHeaderCell>
+                  <TableHeaderCell>Switching Cost</TableHeaderCell>
+                  <TableHeaderCell>MOQ / Cap</TableHeaderCell>
+                </TableHeaderRow>
+              }
+            >
+              {data.alternative_suppliers.map((s) => (
+                <TableRow key={s.supplier_id}>
+                  <TableCell><strong>{s.supplier_id}</strong></TableCell>
+                  <TableCell>{s.lead_time_days}d</TableCell>
+                  <TableCell>${s.switching_cost.toLocaleString()}</TableCell>
+                  <TableCell>{s.min_order_quantity} / {s.max_capacity_units}</TableCell>
+                </TableRow>
+              ))}
+            </Table>
           </div>
         </Card>
 
-        <Card header={<CardHeader titleText="Warehouse & Substitute Inventory" />}>
+        <Card header={<CardHeader titleText="Plant Stock & Substitute Materials" />}>
           <div className="card-body">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Warehouse</th>
-                  <th>Material</th>
-                  <th>Unrestricted</th>
-                  <th>Substitute?</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.substitute_inventory.map((inv) => (
-                  <tr key={`${inv.warehouse_id}-${inv.material_id}`}>
-                    <td>{inv.warehouse_id}</td>
-                    <td>{inv.material_id}</td>
-                    <td>{inv.unrestricted_available}</td>
-                    <td>{inv.is_substitute_material ? "Yes" : "No"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Table
+              alternateRowColors
+              noDataText="No substitute or regional stock available."
+              headerRow={
+                <TableHeaderRow sticky>
+                  <TableHeaderCell>Warehouse</TableHeaderCell>
+                  <TableHeaderCell>Material</TableHeaderCell>
+                  <TableHeaderCell>Unrestricted</TableHeaderCell>
+                  <TableHeaderCell>Substitute?</TableHeaderCell>
+                </TableHeaderRow>
+              }
+            >
+              {data.substitute_inventory.map((inv) => (
+                <TableRow key={`${inv.warehouse_id}-${inv.material_id}`}>
+                  <TableCell><strong>{inv.warehouse_id}</strong></TableCell>
+                  <TableCell>{inv.material_id}</TableCell>
+                  <TableCell>{inv.unrestricted_available}</TableCell>
+                  <TableCell>{inv.is_substitute_material ? "Yes" : "No"}</TableCell>
+                </TableRow>
+              ))}
+            </Table>
           </div>
         </Card>
       </div>

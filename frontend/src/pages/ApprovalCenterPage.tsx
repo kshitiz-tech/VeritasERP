@@ -4,16 +4,21 @@ import {
   Card,
   CardHeader,
   FlexBox,
+  IllustratedMessage,
   Input,
   Label,
   MessageStrip,
+  ObjectStatus,
   Option,
   Select,
-  Tag,
-  Title,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  TableHeaderRow,
+  TableRow,
 } from "@ui5/webcomponents-react";
 import { veritasApi } from "../api/client";
-import { OperatingModeBadge } from "../components/Badges";
+import { FioriObjectHeader } from "../components/Badges";
 import type { ApprovalsStateResponse, UserRole } from "../types/veritas";
 
 interface Props {
@@ -50,19 +55,17 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
 
   return (
     <div className="page-grid">
-      <div className="page-hero">
-        <div>
-          <Title level="H3">Human-in-the-Loop Approval & Execution Gate</Title>
-          <p className="muted">
-            Live SAP Writes:{" "}
-            <strong>
-              {data.veritas_allow_sap_writes ? "AUTHORIZED" : "DISABLED (Read-Only Default)"}
-            </strong>{" "}
-            · Mandatory deterministic dry-run + idempotency key enforced
-          </p>
-        </div>
-        <OperatingModeBadge mode={data.operating_mode} />
-      </div>
+      <FioriObjectHeader
+        section="Workflow Inbox & Approvals"
+        title="SAP Fiori Governance Inbox & Execution Gate"
+        subtitle="Role-based approval authority, mandatory pre-execution dry-run simulation, and idempotency keys"
+        mode={data.operating_mode}
+        attributes={[
+          { label: "Live SAP Writes", value: data.veritas_allow_sap_writes ? "AUTHORIZED" : "DISABLED (Read-Only Default)" },
+          { label: "Pending Requests", value: String(data.approvals.filter((a) => a.status === "PENDING_APPROVAL").length) },
+          { label: "Executed Actions", value: String(data.execution_outcomes.length) },
+        ]}
+      />
 
       {error && <MessageStrip design="Negative">{error}</MessageStrip>}
 
@@ -70,13 +73,13 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
         header={
           <CardHeader
             titleText="Operator Identity & RBAC Context"
-            subtitleText="Try switching to VIEWER or ANALYST to verify HTTP 403 RBAC enforcement"
+            subtitleText="Try switching to VIEWER or ANALYST to verify deterministic HTTP 403 RBAC blocking"
           />
         }
       >
         <div className="card-body form-grid">
           <div>
-            <Label>Approver ID</Label>
+            <Label showColon>Approver User ID</Label>
             <Input
               value={approverId}
               onInput={(e) => setApproverId(e.target.value)}
@@ -84,7 +87,7 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
             />
           </div>
           <div>
-            <Label>RBAC Role</Label>
+            <Label showColon>SAP RBAC Role</Label>
             <Select
               style={{ width: "100%" }}
               onChange={(e) => {
@@ -110,7 +113,7 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
             </Select>
           </div>
           <div style={{ gridColumn: "1 / -1" }}>
-            <Label>Approval Rationale / Note</Label>
+            <Label showColon>Decision Rationale / Audit Comment</Label>
             <Input value={note} onInput={(e) => setNote(e.target.value)} style={{ width: "100%" }} />
           </div>
         </div>
@@ -121,25 +124,44 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
           key={ap.id}
           header={
             <CardHeader
-              titleText={`Approval ${ap.id} — Decision ${ap.decision_id}`}
-              subtitleText={`Required Role: ${ap.required_role} | Exposure: $${ap.financial_exposure.amount.toLocaleString()} ${ap.financial_exposure.currency}`}
+              titleText={`Approval ${ap.id} · Decision ${ap.decision_id}`}
+              subtitleText={`Required Role: ${ap.required_role} · Exposure: $${ap.financial_exposure.amount.toLocaleString()} ${ap.financial_exposure.currency}`}
             />
           }
         >
           <div className="card-body stack-sm">
-            <FlexBox alignItems="Center" style={{ gap: "0.5rem" }}>
-              <Tag colorScheme={ap.status === "APPROVED" ? "8" : ap.status === "REJECTED" ? "2" : "1"}>
+            <FlexBox alignItems="Center" style={{ gap: "0.75rem" }}>
+              <ObjectStatus
+                state={
+                  ap.status === "APPROVED"
+                    ? "Positive"
+                    : ap.status === "REJECTED"
+                      ? "Negative"
+                      : "Critical"
+                }
+                showDefaultIcon
+              >
                 {ap.status}
-              </Tag>
+              </ObjectStatus>
               <span className="muted">Requested by: {ap.requested_by}</span>
             </FlexBox>
             <p>{ap.rationale}</p>
             {ap.status === "PENDING_APPROVAL" ? (
               <FlexBox style={{ gap: "0.75rem" }}>
-                <Button design="Positive" disabled={busy} onClick={() => handleResolve(ap.id, true)}>
+                <Button
+                  design="Positive"
+                  icon="accept"
+                  disabled={busy}
+                  onClick={() => handleResolve(ap.id, true)}
+                >
                   Approve & Execute (Simulated)
                 </Button>
-                <Button design="Negative" disabled={busy} onClick={() => handleResolve(ap.id, false)}>
+                <Button
+                  design="Negative"
+                  icon="decline"
+                  disabled={busy}
+                  onClick={() => handleResolve(ap.id, false)}
+                >
                   Reject
                 </Button>
               </FlexBox>
@@ -156,32 +178,36 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
         <Card header={<CardHeader titleText="Execution Outcomes" subtitleText="Recorded post-dry-run idempotent executions" />}>
           <div className="card-body">
             {data.execution_outcomes.length === 0 ? (
-              <p className="muted">No actions executed yet. Approve a pending request above.</p>
+              <IllustratedMessage
+                name="NoEntries"
+                titleText="No Actions Executed Yet"
+                subtitleText="Approve a pending workflow request above to trigger dry-run and simulated execution."
+              />
             ) : (
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Action ID</th>
-                    <th>Execution Mode</th>
-                    <th>Dry-Run Passed</th>
-                    <th>Idempotency Key</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.execution_outcomes.map((ex) => (
-                    <tr key={ex.idempotency_key}>
-                      <td>{ex.action_id}</td>
-                      <td>
-                        <Tag colorScheme="7">{ex.execution_mode}</Tag>
-                      </td>
-                      <td>{ex.dry_run_passed ? "Yes" : "No"}</td>
-                      <td className="mono">{ex.idempotency_key}</td>
-                      <td>{ex.provider_response.status ?? "OK"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <Table
+                alternateRowColors
+                headerRow={
+                  <TableHeaderRow sticky>
+                    <TableHeaderCell>Action ID</TableHeaderCell>
+                    <TableHeaderCell>Mode</TableHeaderCell>
+                    <TableHeaderCell>Dry-Run</TableHeaderCell>
+                    <TableHeaderCell>Idempotency Key</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                  </TableHeaderRow>
+                }
+              >
+                {data.execution_outcomes.map((ex) => (
+                  <TableRow key={ex.idempotency_key}>
+                    <TableCell><strong>{ex.action_id}</strong></TableCell>
+                    <TableCell>
+                      <ObjectStatus state="Information">{ex.execution_mode}</ObjectStatus>
+                    </TableCell>
+                    <TableCell>{ex.dry_run_passed ? "Passed" : "Failed"}</TableCell>
+                    <TableCell><span className="mono">{ex.idempotency_key}</span></TableCell>
+                    <TableCell>{ex.provider_response.status ?? "OK"}</TableCell>
+                  </TableRow>
+                ))}
+              </Table>
             )}
           </div>
         </Card>
@@ -189,7 +215,7 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
         <Card
           header={
             <CardHeader
-              titleText="Post-Hoc Realized Outcome (Simulator Evaluator Only)"
+              titleText="Post-Hoc Realized Outcome (Simulator Evaluator Harness)"
               subtitleText="Evaluated against hidden LatentGroundTruthState strictly after execution"
             />
           }
@@ -198,36 +224,29 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
             {data.post_hoc_realized ? (
               <div className="stack-sm">
                 <MessageStrip design="Information" hideCloseButton>
-                  Demonstrates observation-noise gap: agents saw noisy ObservableERPState, while
-                  evaluator scores under hidden LatentGroundTruthState.
+                  Agents saw noisy ObservableERPState only; this post-hoc evaluator checks realized
+                  impact under hidden LatentGroundTruthState.
                 </MessageStrip>
-                <p>
-                  <strong>Action:</strong> {data.post_hoc_realized.selected_action_id}
-                </p>
-                <p>
-                  <strong>Realized Cost:</strong> $
-                  {data.post_hoc_realized.realized_cost.toLocaleString()}
-                </p>
+                <p><strong>Action:</strong> {data.post_hoc_realized.selected_action_id}</p>
+                <p><strong>Realized Cost:</strong> ${data.post_hoc_realized.realized_cost.toLocaleString()}</p>
                 <p>
                   <strong>Realized Completion / Delay:</strong>{" "}
                   {data.post_hoc_realized.realized_completion_days}d /{" "}
                   {data.post_hoc_realized.realized_delay_days}d
                 </p>
-                <p>
-                  <strong>Realized Feasibility:</strong>{" "}
-                  <Tag
-                    colorScheme={
-                      data.post_hoc_realized.realized_feasibility === "FEASIBLE" ? "8" : "2"
-                    }
-                  >
-                    {data.post_hoc_realized.realized_feasibility}
-                  </Tag>
-                </p>
+                <ObjectStatus
+                  state={data.post_hoc_realized.realized_feasibility === "FEASIBLE" ? "Positive" : "Negative"}
+                  showDefaultIcon
+                >
+                  {data.post_hoc_realized.realized_feasibility}
+                </ObjectStatus>
               </div>
             ) : (
-              <p className="muted">
-                Execute an approved action to compare predicted vs. latent realized outcomes.
-              </p>
+              <IllustratedMessage
+                name="BeforeSearch"
+                titleText="Awaiting Execution"
+                subtitleText="Realized latent-state evaluation appears after simulated action execution."
+              />
             )}
           </div>
         </Card>

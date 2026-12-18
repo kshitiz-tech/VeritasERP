@@ -1,16 +1,23 @@
 import { useState } from "react";
 import {
+  AnalyticalCardHeader,
   Button,
   Card,
   CardHeader,
   FlexBox,
   MessageStrip,
-  Tag,
+  ObjectStatus,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  TableHeaderRow,
+  TableRow,
   TextArea,
-  Title,
+  Timeline,
+  TimelineItem,
 } from "@ui5/webcomponents-react";
 import { veritasApi } from "../api/client";
-import { OperatingModeBadge } from "../components/Badges";
+import { FioriObjectHeader } from "../components/Badges";
 import type {
   AlertSanitizationTestResponse,
   DisruptionInvestigationResponse,
@@ -49,20 +56,22 @@ export function DisruptionInvestigationPage({
 
   return (
     <div className="page-grid">
-      <div className="page-hero">
-        <div>
-          <Title level="H3">Disruption Investigation, Predictions & Grounded Trace</Title>
-          <p className="muted">
-            {disruption.id} ({disruption.disruption_type}) targeting{" "}
-            {disruption.affected_entity_type} <strong>{disruption.affected_entity_id}</strong>
-          </p>
-        </div>
-        <OperatingModeBadge mode={data.operating_mode} />
-      </div>
+      <FioriObjectHeader
+        section="Disruption & Forecast Triage"
+        title={`Disruption Event ${disruption.id} · ${disruption.disruption_type}`}
+        subtitle={`Sanitized Alert: ${disruption.description}`}
+        mode={data.operating_mode}
+        attributes={[
+          { label: "Target Entity", value: `${disruption.affected_entity_type}:${disruption.affected_entity_id}` },
+          { label: "Estimated Delay", value: `+${disruption.estimated_delay_days} days` },
+          { label: "Completeness Score", value: `${(data.completeness_score * 100).toFixed(1)}%` },
+          { label: "Provenance", value: disruption.provenance.source_type },
+        ]}
+      />
 
       {injection_signals_detected.length > 0 && (
         <MessageStrip design="Critical">
-          Prompt-injection signals neutralized in active alert:{" "}
+          Prompt-injection patterns neutralized in untrusted text:{" "}
           {injection_signals_detected.join(", ")}
         </MessageStrip>
       )}
@@ -70,93 +79,63 @@ export function DisruptionInvestigationPage({
       <div className="kpi-grid">
         <Card
           header={
-            <CardHeader
+            <AnalyticalCardHeader
               titleText="Supplier Delay Forecast"
               subtitleText={pred.delay_prediction.model_name}
+              value={pred.delay_prediction.point_estimate.toFixed(2)}
+              scale="days"
+              state="Critical"
+              description={`95% Conformal: [${pred.delay_prediction.lower_95.toFixed(2)}, ${pred.delay_prediction.upper_95.toFixed(2)}] · MAE=${pred.delay_eval.mae.toFixed(2)}`}
             />
           }
-        >
-          <div className="card-body">
-            <div className="kpi-value">{pred.delay_prediction.point_estimate.toFixed(2)} d</div>
-            <p className="muted">
-              95% Conformal Interval: [{pred.delay_prediction.lower_95.toFixed(2)},{" "}
-              {pred.delay_prediction.upper_95.toFixed(2)}] d
-            </p>
-            <p className="muted">
-              OOS MAE={pred.delay_eval.mae.toFixed(2)} · Coverage=
-              {(pred.delay_eval.empirical_coverage_95 * 100).toFixed(0)}%
-            </p>
-          </div>
-        </Card>
+        />
 
         <Card
           header={
-            <CardHeader
+            <AnalyticalCardHeader
               titleText="Demand Forecast"
               subtitleText={pred.demand_forecast.model_name}
+              value={pred.demand_forecast.point_estimate.toFixed(1)}
+              scale="units"
+              state="Neutral"
+              description={`95% Band: [${pred.demand_forecast.lower_95.toFixed(1)}, ${pred.demand_forecast.upper_95.toFixed(1)}] · σ=${pred.demand_forecast.std_error.toFixed(2)}`}
             />
           }
-        >
-          <div className="card-body">
-            <div className="kpi-value">{pred.demand_forecast.point_estimate.toFixed(1)} u</div>
-            <p className="muted">
-              95% Conformal Band: [{pred.demand_forecast.lower_95.toFixed(1)},{" "}
-              {pred.demand_forecast.upper_95.toFixed(1)}] units
-            </p>
-            <p className="muted">Std Error: {pred.demand_forecast.std_error.toFixed(2)}</p>
-          </div>
-        </Card>
+        />
 
         <Card
           header={
-            <CardHeader
+            <AnalyticalCardHeader
               titleText="Calibrated Stockout Risk"
               subtitleText={pred.stockout_risk.model_name}
+              value={(pred.stockout_risk.probability * 100).toFixed(1)}
+              scale="%"
+              state={pred.stockout_risk.probability > 0.5 ? "Error" : "Critical"}
+              description={`Wilson 95% CI: [${(pred.stockout_risk.lower_95 * 100).toFixed(1)}%, ${(pred.stockout_risk.upper_95 * 100).toFixed(1)}%] · ECE=${pred.stockout_calibration.expected_calibration_error.toFixed(3)}`}
             />
           }
-        >
-          <div className="card-body">
-            <div className="kpi-value warn">
-              {(pred.stockout_risk.probability * 100).toFixed(1)}%
-            </div>
-            <p className="muted">
-              Wilson 95% CI: [{(pred.stockout_risk.lower_95 * 100).toFixed(1)}%,{" "}
-              {(pred.stockout_risk.upper_95 * 100).toFixed(1)}%]
-            </p>
-            <p className="muted">
-              Brier={pred.stockout_calibration.brier_score.toFixed(3)} · ECE=
-              {pred.stockout_calibration.expected_calibration_error.toFixed(3)}
-            </p>
-          </div>
-        </Card>
+        />
 
         <Card
           header={
-            <CardHeader
+            <AnalyticalCardHeader
               titleText="Production Disruption Risk"
               subtitleText={pred.disruption_risk.model_name}
+              value={(pred.disruption_risk.probability * 100).toFixed(1)}
+              scale="%"
+              state={pred.disruption_risk.probability > 0.6 ? "Error" : "Good"}
+              description={`95% Exceedance: [${(pred.disruption_risk.lower_95 * 100).toFixed(1)}%, ${(pred.disruption_risk.upper_95 * 100).toFixed(1)}%]`}
             />
           }
-        >
-          <div className="card-body">
-            <div className="kpi-value danger">
-              {(pred.disruption_risk.probability * 100).toFixed(1)}%
-            </div>
-            <p className="muted">
-              95% Exceedance Bounds: [{(pred.disruption_risk.lower_95 * 100).toFixed(1)}%,{" "}
-              {(pred.disruption_risk.upper_95 * 100).toFixed(1)}%]
-            </p>
-            <p className="muted">State Completeness: {(data.completeness_score * 100).toFixed(0)}%</p>
-          </div>
-        </Card>
+        />
       </div>
 
       <div className="two-col">
         <Card
           header={
             <CardHeader
-              titleText="Evidence-Grounded Executive & Counterfactual Report"
-              subtitleText={`LLM Mode: ${explanation.used_llm ? "Bounded Adapter" : "Deterministic Offline"} · Click any trace badge to highlight`}
+              titleText="Trace-Grounded Explanation & Counterfactual Report"
+              subtitleText={`Adapter: ${explanation.used_llm ? "Bounded LLM" : "Deterministic Offline"} · Click any Trace ID below`}
             />
           }
         >
@@ -167,14 +146,13 @@ export function DisruptionInvestigationPage({
             </MessageStrip>
             <FlexBox wrap="Wrap" style={{ gap: "0.4rem" }}>
               {explanation.referenced_trace_ids.map((id) => (
-                <button
+                <Button
                   key={id}
-                  type="button"
-                  className={`tab-btn ${selectedTraceId === id ? "active" : ""}`}
+                  design={selectedTraceId === id ? "Emphasized" : "Default"}
                   onClick={() => setSelectedTraceId(selectedTraceId === id ? null : id)}
                 >
                   {id}
-                </button>
+                </Button>
               ))}
             </FlexBox>
           </div>
@@ -183,8 +161,8 @@ export function DisruptionInvestigationPage({
         <Card
           header={
             <CardHeader
-              titleText="Untrusted Input & Prompt-Injection Sandbox"
-              subtitleText="Test adversarial supplier email sanitization without affecting ERP state"
+              titleText="Untrusted Input & Prompt-Injection Firewall"
+              subtitleText="Test adversarial supplier text isolation without modifying workflow state"
             />
           }
         >
@@ -196,25 +174,25 @@ export function DisruptionInvestigationPage({
               style={{ width: "100%" }}
             />
             <FlexBox style={{ gap: "0.5rem" }}>
-              <Button design="Emphasized" disabled={probing} onClick={handleProbe}>
-                {probing ? "Sanitizing..." : "Test Injection Isolation"}
+              <Button design="Emphasized" icon="shield" disabled={probing} onClick={handleProbe}>
+                {probing ? "Sanitizing..." : "Sanitize & Extract"}
               </Button>
-              <Button design="Default" onClick={() => setProbeText(ADVERSARIAL_SAMPLE)}>
-                Reset Adversarial Sample
+              <Button design="Transparent" onClick={() => setProbeText(ADVERSARIAL_SAMPLE)}>
+                Load Adversarial Email
               </Button>
             </FlexBox>
             {probeResult && (
               <div className="stack-sm">
-                <FlexBox wrap="Wrap" style={{ gap: "0.35rem" }}>
+                <FlexBox wrap="Wrap" style={{ gap: "0.45rem" }}>
                   {probeResult.sanitized.injection_signals_detected.map((sig) => (
-                    <Tag key={sig} colorScheme="2">
+                    <ObjectStatus key={sig} state="Negative" showDefaultIcon>
                       BLOCKED: {sig}
-                    </Tag>
+                    </ObjectStatus>
                   ))}
-                  <Tag colorScheme="8">
-                    Validated Entity: {probeResult.proposal.affected_entity_id} (+
+                  <ObjectStatus state="Positive" showDefaultIcon>
+                    ERP Anchor: {probeResult.proposal.affected_entity_id} (+
                     {probeResult.proposal.estimated_delay_days}d)
-                  </Tag>
+                  </ObjectStatus>
                 </FlexBox>
                 <div className="code-box">{probeResult.sanitized.wrapped_for_llm}</div>
               </div>
@@ -223,68 +201,70 @@ export function DisruptionInvestigationPage({
         </Card>
       </div>
 
-      <Card
-        header={
-          <CardHeader
-            titleText="8-Role Deterministic Pipeline Execution Strip & Trace"
-            subtitleText="Every cited number links to a verified tool output"
-          />
-        }
-      >
-        <div className="card-body stack-md">
-          <div className="pipeline-strip">
-            {trace_entries.map((t, idx) => (
-              <div
-                key={t.trace_id}
-                className="pipeline-step"
-                style={{
-                  background: selectedTraceId === t.trace_id ? "#eaf3fc" : "#ffffff",
-                  cursor: "pointer",
-                }}
-                onClick={() =>
-                  setSelectedTraceId(selectedTraceId === t.trace_id ? null : t.trace_id)
-                }
-              >
-                <div className="mono">
-                  {idx + 1}. {t.trace_id}
-                </div>
-                <strong>{t.role}</strong>
-                <div className="muted">{t.tool_name}</div>
-              </div>
-            ))}
+      <div className="two-col">
+        <Card
+          header={
+            <CardHeader
+              titleText="8-Role Specialist Execution Timeline"
+              subtitleText="Deterministic DAG execution flow"
+            />
+          }
+        >
+          <div className="card-body">
+            <Timeline>
+              {trace_entries.map((t) => (
+                <TimelineItem
+                  key={t.trace_id}
+                  icon="process"
+                  titleText={`${t.trace_id} · ${t.role}`}
+                  subtitleText={t.tool_name}
+                  state={selectedTraceId === t.trace_id ? "Positive" : "None"}
+                >
+                  <div>{t.summary}</div>
+                </TimelineItem>
+              ))}
+            </Timeline>
           </div>
+        </Card>
 
-          <div style={{ overflowX: "auto" }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Trace ID</th>
-                  <th>Specialist Role</th>
-                  <th>Tool</th>
-                  <th>Summary</th>
-                  <th>Verified Tool Output Metrics</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trace_entries.map((t) => (
-                  <tr
-                    key={t.trace_id}
-                    style={{
-                      background: selectedTraceId === t.trace_id ? "#eaf3fc" : undefined,
-                    }}
-                  >
-                    <td className="mono"><strong>{t.trace_id}</strong></td>
-                    <td>{t.role}</td>
-                    <td className="mono">{t.tool_name}</td>
-                    <td>{t.summary}</td>
-                    <td className="mono">{JSON.stringify(t.metrics)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <Card
+          header={
+            <CardHeader
+              titleText="Verified Deterministic Tool Trace Ledger"
+              subtitleText="Every explanation number links to these exact tool outputs"
+            />
+          }
+        >
+          <div className="card-body">
+            <Table
+              alternateRowColors
+              headerRow={
+                <TableHeaderRow sticky>
+                  <TableHeaderCell>Trace ID</TableHeaderCell>
+                  <TableHeaderCell>Role</TableHeaderCell>
+                  <TableHeaderCell>Tool Metrics</TableHeaderCell>
+                </TableHeaderRow>
+              }
+            >
+              {trace_entries.map((t) => (
+                <TableRow key={t.trace_id} navigated={selectedTraceId === t.trace_id}>
+                  <TableCell>
+                    <ObjectStatus
+                      state={selectedTraceId === t.trace_id ? "Positive" : "Information"}
+                    >
+                      {t.trace_id}
+                    </ObjectStatus>
+                  </TableCell>
+                  <TableCell>{t.role}</TableCell>
+                  <TableCell>
+                    <span className="mono">{JSON.stringify(t.metrics)}</span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </Table>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 }

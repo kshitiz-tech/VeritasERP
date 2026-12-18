@@ -1,17 +1,7 @@
 :root {
-  --v-bg: #f3f6fa;
-  --v-surface: #ffffff;
-  --v-border: #dce3ec;
-  --v-primary: #0a6ed1;
-  --v-primary-dark: #0854a0;
-  --v-success: #107e3e;
-  --v-warn: #d97706;
-  --v-danger: #bb0000;
-  --v-text: #132133;
-  --v-muted: #556b82;
-  font-family: "72", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--v-bg);
-  color: var(--v-text);
+  font-family: var(--sapFontFamily, "72", "72full", Arial, Helvetica, sans-serif);
+  background-color: var(--sapBackgroundColor, #f5f6f7);
+  color: var(--sapTextColor, #1d2d3e);
 }
 
 * {
@@ -21,12 +11,21 @@
 body {
   margin: 0;
   padding: 0;
+  background-color: var(--sapBackgroundColor, #f5f6f7);
+}
+
+.fiori-shell-wrap {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--sapBackgroundColor, #f5f6f7);
 }
 
 .app-layout {
   display: grid;
-  grid-template-columns: 264px 1fr;
-  min-height: calc(100vh - 44px);
+  grid-template-columns: 268px 1fr;
+  flex: 1;
+  min-height: calc(100vh - 48px);
 }
 
 @media (max-width: 960px) {
@@ -36,39 +35,55 @@ body {
 }
 
 .app-sidebar {
-  background: var(--v-surface);
-  border-right: 1px solid var(--v-border);
+  background: var(--sapList_Background, #ffffff);
+  border-right: 1px solid var(--sapGroup_ContentBorderColor, #d9e0e6);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
+.sidebar-section-label {
+  padding: 0.75rem 1rem 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sapContent_LabelColor, #556b82);
+}
+
 .sidebar-footer {
-  padding: 1rem;
-  border-top: 1px solid var(--v-border);
+  padding: 0.9rem 1rem;
+  border-top: 1px solid var(--sapGroup_ContentBorderColor, #d9e0e6);
   font-size: 0.78rem;
-  color: var(--v-muted);
-  background: #f8fafd;
+  color: var(--sapContent_LabelColor, #556b82);
+  background: var(--sapList_HeaderBackground, #f7f8fa);
 }
 
 .app-content {
-  padding: 1.5rem 1.75rem;
+  padding: 1.25rem 1.75rem 2rem;
   overflow-x: hidden;
-  max-width: 1480px;
+  max-width: 1520px;
 }
 
 .page-grid {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1rem;
 }
 
-.page-hero {
-  background: linear-gradient(135deg, #ffffff 0%, #eef5fc 100%);
-  border: 1px solid var(--v-border);
-  border-left: 4px solid var(--v-primary);
-  border-radius: 10px;
-  padding: 1rem 1.25rem;
+/* SAP Fiori Object Page Header Pattern */
+.fiori-object-header {
+  background: var(--sapObjectHeader_Background, #ffffff);
+  border: 1px solid var(--sapTile_BorderColor, #dce3ec);
+  border-radius: var(--sapElement_BorderCornerRadius, 1rem);
+  box-shadow: var(--sapContent_Shadow0, 0 0 2px rgba(34, 53, 72, 0.12), 0 2px 6px rgba(34, 53, 72, 0.06));
+  padding: 1rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.fiori-header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -76,58 +91,59 @@ body {
   gap: 0.75rem;
 }
 
+.fiori-header-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--sapList_BorderColor, #eaecef);
+  font-size: 0.82rem;
+}
+
+.fiori-attr-label {
+  color: var(--sapContent_LabelColor, #556b82);
+  display: block;
+  font-size: 0.74rem;
+}
+
+.fiori-attr-value {
+  font-weight: 600;
+  color: var(--sapTextColor, #1d2d3e);
+  font-variant-numeric: tabular-nums;
+}
+
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
 }
 
 .two-col {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
   gap: 1rem;
 }
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
   align-items: end;
 }
 
 .card-body {
-  padding: 1rem 1.15rem;
-}
-
-.kpi-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--v-primary);
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 0.25rem;
-}
-
-.kpi-value.ok {
-  color: var(--v-success);
-}
-
-.kpi-value.warn {
-  color: var(--v-warn);
-}
-
-.kpi-value.danger {
-  color: var(--v-danger);
+  padding: 0.95rem 1.15rem;
 }
 
 .muted {
-  color: var(--v-muted);
-  font-size: 0.875rem;
+  color: var(--sapContent_LabelColor, #556b82);
+  font-size: 0.84rem;
   margin: 0.15rem 0;
 }
 
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 .stack-sm {
@@ -139,34 +155,7 @@ body {
 .stack-md {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.86rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.data-table th,
-.data-table td {
-  text-align: left;
-  padding: 0.55rem 0.65rem;
-  border-bottom: 1px solid #e6ecf2;
-  vertical-align: top;
-}
-
-.data-table th {
-  font-weight: 600;
-  color: #354a5f;
-  background: #f5f8fc;
-  position: sticky;
-  top: 0;
-}
-
-.data-table tbody tr:hover {
-  background: #f8fbff;
+  gap: 0.95rem;
 }
 
 .clean-list {
@@ -176,71 +165,30 @@ body {
 
 .pipeline-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.55rem;
 }
 
 .pipeline-step {
-  background: #ffffff;
-  border: 1px solid var(--v-border);
-  border-top: 3px solid var(--v-primary);
-  border-radius: 8px;
-  padding: 0.55rem 0.65rem;
+  background: var(--sapTile_Background, #ffffff);
+  border: 1px solid var(--sapTile_BorderColor, #dce3ec);
+  border-top: 3px solid var(--sapBrandColor, #0070f2);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.75rem;
   font-size: 0.78rem;
+  transition: box-shadow 0.15s ease, transform 0.1s ease;
 }
 
-.tab-strip {
-  display: flex;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
-}
-
-.tab-btn {
-  border: 1px solid var(--v-border);
-  background: #f8fafd;
-  color: var(--v-text);
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tab-btn.active {
-  background: var(--v-primary);
-  color: #ffffff;
-  border-color: var(--v-primary);
-}
-
-.range-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: #d5e1ee;
-  outline: none;
-  margin: 0.5rem 0;
-}
-
-.range-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--v-primary);
-  cursor: pointer;
-  border: 2px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+.pipeline-step:hover {
+  box-shadow: 0 4px 12px rgba(0, 112, 242, 0.12);
+  transform: translateY(-1px);
 }
 
 .code-box {
-  background: #0f172a;
+  background: #132133;
   color: #e2e8f0;
   padding: 0.75rem 0.9rem;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.78rem;
   overflow-x: auto;
@@ -251,7 +199,7 @@ body {
 .bar-track {
   width: 100%;
   height: 12px;
-  background: #e9eff6;
+  background: var(--sapField_ReadOnly_Background, #eaecef);
   border-radius: 999px;
   overflow: hidden;
   display: flex;

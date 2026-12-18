@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Avatar,
   BusyIndicator,
   Button,
   MessageStrip,
+  ObjectStatus,
   ShellBar,
+  ShellBarBranding,
   SideNavigation,
   SideNavigationItem,
-  Tag,
 } from "@ui5/webcomponents-react";
 import { veritasApi } from "./api/client";
 import { ApprovalCenterPage } from "./pages/ApprovalCenterPage";
@@ -115,80 +117,93 @@ export default function App() {
     });
   };
 
+  const pendingCount =
+    bundle?.approvals.approvals.filter((a) => a.status === "PENDING_APPROVAL").length ?? 0;
+
   return (
-    <div>
+    <div className="fiori-shell-wrap">
       <ShellBar
-        primaryTitle="VeritasERP"
-        secondaryTitle={
+        branding={<ShellBarBranding>VeritasERP · S/4HANA Control Tower</ShellBarBranding>}
+        primaryTitle={
           bundle
-            ? `${bundle.overview.operating_mode} | ${bundle.overview.scenario_id} (seed=${bundle.overview.seed}) | Verdict: ${bundle.overview.verification_verdict}`
-            : "Robustness-Aware Enterprise AI Cockpit"
+            ? `${bundle.overview.scenario_id} (seed=${bundle.overview.seed})`
+            : "Supply Chain Decision Cockpit"
         }
+        secondaryTitle={
+          bundle ? `Mode: ${bundle.overview.operating_mode}` : "Connecting..."
+        }
+        showNotifications
+        notificationsCount={pendingCount > 0 ? String(pendingCount) : undefined}
+        onNotificationsClick={() => setActiveNav("approvals")}
+        profile={<Avatar initials="VE" colorScheme="Accent6" />}
       />
+
       <div className="app-layout">
         <aside className="app-sidebar">
-          <SideNavigation
-            onSelectionChange={(e) => {
-              const key = e.detail.item.dataset.key as NavKey | undefined;
-              if (key) setActiveNav(key);
-            }}
-          >
-            <SideNavigationItem
-              text="1. Enterprise Overview"
-              icon="home"
-              data-key="overview"
-              selected={activeNav === "overview"}
-            />
-            <SideNavigationItem
-              text="2. Disruption & Predictions"
-              icon="alert"
-              data-key="disruption"
-              selected={activeNav === "disruption"}
-            />
-            <SideNavigationItem
-              text="3. Dependency Graph"
-              icon="org-chart"
-              data-key="graph"
-              selected={activeNav === "graph"}
-            />
-            <SideNavigationItem
-              text="4. Strategy Comparison"
-              icon="compare"
-              data-key="strategies"
-              selected={activeNav === "strategies"}
-            />
-            <SideNavigationItem
-              text="5. Robustness Laboratory"
-              icon="lab"
-              data-key="robustness"
-              selected={activeNav === "robustness"}
-            />
-            <SideNavigationItem
-              text="6. Approval Center"
-              icon="approvals"
-              data-key="approvals"
-              selected={activeNav === "approvals"}
-            />
-            <SideNavigationItem
-              text="7. Audit Explorer"
-              icon="history"
-              data-key="audit"
-              selected={activeNav === "audit"}
-            />
-            <SideNavigationItem
-              text="8. Benchmarks & PM"
-              icon="bar-chart"
-              data-key="benchmarks"
-              selected={activeNav === "benchmarks"}
-            />
-          </SideNavigation>
+          <div>
+            <div className="sidebar-section-label">SAP Fiori Launchpad Views</div>
+            <SideNavigation
+              onSelectionChange={(e) => {
+                const key = e.detail.item.dataset.key as NavKey | undefined;
+                if (key) setActiveNav(key);
+              }}
+            >
+              <SideNavigationItem
+                text="Control Tower Overview"
+                icon="home"
+                data-key="overview"
+                selected={activeNav === "overview"}
+              />
+              <SideNavigationItem
+                text="Disruption & Forecast Triage"
+                icon="alert"
+                data-key="disruption"
+                selected={activeNav === "disruption"}
+              />
+              <SideNavigationItem
+                text="Supply Network Graph"
+                icon="org-chart"
+                data-key="graph"
+                selected={activeNav === "graph"}
+              />
+              <SideNavigationItem
+                text="Mitigation Strategy Cockpit"
+                icon="compare"
+                data-key="strategies"
+                selected={activeNav === "strategies"}
+              />
+              <SideNavigationItem
+                text="Decision Robustness Lab"
+                icon="lab"
+                data-key="robustness"
+                selected={activeNav === "robustness"}
+              />
+              <SideNavigationItem
+                text={`Workflow Inbox (${pendingCount})`}
+                icon="inbox"
+                data-key="approvals"
+                selected={activeNav === "approvals"}
+              />
+              <SideNavigationItem
+                text="Audit & Compliance Log"
+                icon="history"
+                data-key="audit"
+                selected={activeNav === "audit"}
+              />
+              <SideNavigationItem
+                text="Process Mining & Benchmarks"
+                icon="bar-chart"
+                data-key="benchmarks"
+                selected={activeNav === "benchmarks"}
+              />
+            </SideNavigation>
+          </div>
 
           <div className="sidebar-footer stack-sm">
             <div>
-              <strong>Runtime Status:</strong>{" "}
-              <Tag colorScheme={bundle ? "8" : "2"}>
-                {bundle ? "API CONNECTED" : "API OFFLINE"}
-              </Tag>
+              <ObjectStatus state={bundle ? "Positive" : "Negative"} showDefaultIcon>
+                {bundle ? "SAP / API CONNECTED" : "API OFFLINE"}
+              </ObjectStatus>
             </div>
             {bundle && (
               <>
@@ -198,12 +213,12 @@ export default function App() {
                   ({bundle.overview.audit_event_count})
                 </div>
                 <div>
-                  Selected: <strong>{bundle.overview.selected_action_id ?? "NONE"}</strong>
+                  Optimal Plan: <strong>{bundle.overview.selected_action_id ?? "NONE"}</strong>
                 </div>
               </>
             )}
-            <Button design="Transparent" onClick={() => void loadAll()}>
-              Refresh Live State
+            <Button design="Transparent" icon="refresh" onClick={() => void loadAll()}>
+              Synchronize State
             </Button>
           </div>
         </aside>
@@ -211,8 +226,7 @@ export default function App() {
         <main className="app-content">
           {error && (
             <MessageStrip design="Negative" style={{ marginBottom: "1rem" }}>
-              {error} — Start both backend & frontend together with <code>make dev</code> (or{" "}
-              <code>make api-dev</code> in a second terminal).
+              {error} — Start both backend & frontend together with <code>make dev</code>.
             </MessageStrip>
           )}
           {loading && !bundle && <BusyIndicator active size="L" />}

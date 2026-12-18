@@ -1,6 +1,17 @@
 import { useState } from "react";
-import { Card, CardHeader, FlexBox, MessageStrip, Tag, Title } from "@ui5/webcomponents-react";
-import { OperatingModeBadge } from "../components/Badges";
+import {
+  Card,
+  CardHeader,
+  FlexBox,
+  MessageStrip,
+  ObjectStatus,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  TableHeaderRow,
+  TableRow,
+} from "@ui5/webcomponents-react";
+import { FioriObjectHeader } from "../components/Badges";
 import type { AuditEvent, AuditExplorerResponse } from "../types/veritas";
 
 export function AuditExplorerPage({ data }: { data: AuditExplorerResponse }) {
@@ -10,61 +21,59 @@ export function AuditExplorerPage({ data }: { data: AuditExplorerResponse }) {
 
   return (
     <div className="page-grid">
-      <div className="page-hero">
-        <div>
-          <Title level="H3">Tamper-Evident Audit Explorer</Title>
-          <p className="muted">
-            Append-only SHA-256 hash-linked governance & pipeline events (click any row to inspect)
-          </p>
-        </div>
-        <OperatingModeBadge mode={data.operating_mode} />
-      </div>
+      <FioriObjectHeader
+        section="Audit & Compliance Log"
+        title="Tamper-Evident SHA-256 Governance Ledger"
+        subtitle="Append-only cryptographic hash chain linking disruption, optimization, robustness, approval, and execution"
+        mode={data.operating_mode}
+        attributes={[
+          { label: "Total Events", value: String(data.verification.total_events) },
+          { label: "Verified Events", value: String(data.verification.verified_events) },
+          { label: "Chain Integrity", value: data.verification.is_valid ? "VERIFIED" : "BROKEN" },
+        ]}
+      />
 
       <MessageStrip
         design={data.verification.is_valid ? "Positive" : "Negative"}
         hideCloseButton
       >
-        Hash Chain Verification:{" "}
+        SHA-256 Hash Chain Verification:{" "}
         <strong>{data.verification.is_valid ? "VALID" : "TAMPER DETECTED"}</strong> (
         {data.verification.verified_events} / {data.verification.total_events} events verified)
       </MessageStrip>
 
       <div className="two-col">
-        <Card header={<CardHeader titleText="Immutable Audit Ledger" />}>
+        <Card header={<CardHeader titleText="Immutable Audit Events" subtitleText="Click any row to inspect cryptographic hashes and canonical JSON payload" />}>
           <div className="card-body" style={{ overflowX: "auto" }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Seq</th>
-                  <th>Event Type</th>
-                  <th>Actor</th>
-                  <th>Entity</th>
-                  <th>Payload Hash</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.events.map((ev) => (
-                  <tr
-                    key={ev.id}
-                    style={{
-                      cursor: "pointer",
-                      background: selected?.id === ev.id ? "#eaf3fc" : undefined,
-                    }}
-                    onClick={() => setSelected(ev)}
-                  >
-                    <td>{ev.sequence_number}</td>
-                    <td>
-                      <Tag colorScheme="6">{ev.event_type}</Tag>
-                    </td>
-                    <td>{ev.actor}</td>
-                    <td>
-                      {ev.entity_type}:{ev.entity_id}
-                    </td>
-                    <td className="mono">{ev.payload_hash.slice(0, 14)}…</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Table
+              alternateRowColors
+              headerRow={
+                <TableHeaderRow sticky>
+                  <TableHeaderCell>Seq</TableHeaderCell>
+                  <TableHeaderCell>Event Type</TableHeaderCell>
+                  <TableHeaderCell>Actor</TableHeaderCell>
+                  <TableHeaderCell>Entity</TableHeaderCell>
+                  <TableHeaderCell>Payload Hash</TableHeaderCell>
+                </TableHeaderRow>
+              }
+            >
+              {data.events.map((ev) => (
+                <TableRow
+                  key={ev.id}
+                  interactive
+                  navigated={selected?.id === ev.id}
+                  onClick={() => setSelected(ev)}
+                >
+                  <TableCell>{ev.sequence_number}</TableCell>
+                  <TableCell>
+                    <ObjectStatus state="Information">{ev.event_type}</ObjectStatus>
+                  </TableCell>
+                  <TableCell>{ev.actor}</TableCell>
+                  <TableCell>{ev.entity_type}:{ev.entity_id}</TableCell>
+                  <TableCell><span className="mono">{ev.payload_hash.slice(0, 14)}…</span></TableCell>
+                </TableRow>
+              ))}
+            </Table>
           </div>
         </Card>
 
@@ -72,22 +81,18 @@ export function AuditExplorerPage({ data }: { data: AuditExplorerResponse }) {
           header={
             <CardHeader
               titleText={selected ? `Event ${selected.id} (Seq #${selected.sequence_number})` : "Event Inspector"}
-              subtitleText={selected ? selected.event_type : "Select an audit row"}
+              subtitleText={selected ? selected.event_type : "Select an audit event"}
             />
           }
         >
           <div className="card-body stack-sm">
             {selected ? (
               <>
-                <p className="mono">
-                  <strong>prev_hash:</strong> {selected.prev_hash}
-                </p>
-                <p className="mono">
-                  <strong>payload_hash:</strong> {selected.payload_hash}
-                </p>
-                <FlexBox wrap="Wrap" style={{ gap: "0.4rem" }}>
-                  <Tag colorScheme="7">Actor: {selected.actor}</Tag>
-                  <Tag colorScheme="8">{selected.timestamp}</Tag>
+                <p className="mono"><strong>prev_hash:</strong> {selected.prev_hash}</p>
+                <p className="mono"><strong>payload_hash:</strong> {selected.payload_hash}</p>
+                <FlexBox wrap="Wrap" style={{ gap: "0.5rem" }}>
+                  <ObjectStatus state="Information">Actor: {selected.actor}</ObjectStatus>
+                  <ObjectStatus state="Positive">{selected.timestamp}</ObjectStatus>
                 </FlexBox>
                 <div className="code-box">{JSON.stringify(selected.payload, null, 2)}</div>
               </>

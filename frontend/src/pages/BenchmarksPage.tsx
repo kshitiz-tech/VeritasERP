@@ -1,5 +1,17 @@
-import { Card, CardHeader, FlexBox, MessageStrip, Tag, Title } from "@ui5/webcomponents-react";
-import { OperatingModeBadge } from "../components/Badges";
+import {
+  AnalyticalCardHeader,
+  Card,
+  CardHeader,
+  MessageStrip,
+  ObjectStatus,
+  ProgressIndicator,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  TableHeaderRow,
+  TableRow,
+} from "@ui5/webcomponents-react";
+import { FioriObjectHeader } from "../components/Badges";
 import type { BenchmarksResponse } from "../types/veritas";
 
 export function BenchmarksPage({ data }: { data: BenchmarksResponse }) {
@@ -7,110 +19,129 @@ export function BenchmarksPage({ data }: { data: BenchmarksResponse }) {
   const tel = data.latest_run_telemetry;
   return (
     <div className="page-grid">
-      <div className="page-hero">
-        <div>
-          <Title level="H3">Research Benchmark & Process-Mining Telemetry</Title>
-          <p className="muted">
-            Zero fabricated metrics: only verified tool outputs and ADR-0003 isolated offline JSON
-            artifacts
-          </p>
-        </div>
-        <OperatingModeBadge mode={data.operating_mode} />
-      </div>
+      <FioriObjectHeader
+        section="Process Mining & Benchmarks"
+        title="BPI 2019 Process Mining & Solver Telemetry"
+        subtitle="ADR-0003 isolated offline process mining JSON + measured deterministic runtime telemetry"
+        mode={data.operating_mode}
+        attributes={[
+          { label: "Scenario", value: `${tel.scenario_id} (seed=${tel.seed})` },
+          { label: "Benchmark Status", value: data.phase7_benchmark_suite_status },
+          { label: "PM Engine", value: pm?.mining_engine ?? "None" },
+        ]}
+      />
 
       <MessageStrip design="Information" hideCloseButton>
-        <Tag colorScheme="1">{data.phase7_benchmark_suite_status}</Tag> {data.notice}
+        <ObjectStatus state="Information">{data.phase7_benchmark_suite_status}</ObjectStatus>{" "}
+        {data.notice}
       </MessageStrip>
 
       <div className="kpi-grid">
-        <Card header={<CardHeader titleText="MILP Solve Latency" subtitleText={`${tel.scenario_id} (seed=${tel.seed})`} />}>
-          <div className="card-body">
-            <div className="kpi-value">{(tel.milp_solve_time_seconds * 1000).toFixed(2)} ms</div>
-            <p className="muted">Optimality Gap: {tel.optimality_gap ?? "N/A"}</p>
-          </div>
-        </Card>
+        <Card
+          header={
+            <AnalyticalCardHeader
+              titleText="MILP Solve Latency"
+              subtitleText={`${tel.scenario_id} (seed=${tel.seed})`}
+              value={(tel.milp_solve_time_seconds * 1000).toFixed(2)}
+              scale="ms"
+              state="Good"
+              description={`Optimality Gap: ${tel.optimality_gap ?? "N/A"}`}
+            />
+          }
+        />
 
-        <Card header={<CardHeader titleText="SimPy CRN Rollouts" subtitleText="Monte Carlo uncertainty" />}>
-          <div className="card-body">
-            <div className="kpi-value">{tel.sim_replications}</div>
-            <p className="muted">CRN Pairing: {tel.crn_enabled ? "Enabled" : "Disabled"}</p>
-          </div>
-        </Card>
+        <Card
+          header={
+            <AnalyticalCardHeader
+              titleText="SimPy CRN Rollouts"
+              subtitleText="Common Random Numbers"
+              value={String(tel.sim_replications)}
+              scale="runs"
+              state="Good"
+              description={`CRN Pairing: ${tel.crn_enabled ? "Enabled" : "Disabled"}`}
+            />
+          }
+        />
 
-        <Card header={<CardHeader titleText="BPI 2019 Conformance Fitness" subtitleText={pm ? pm.mining_engine : "N/A"} />}>
-          <div className="card-body">
-            <div className="kpi-value ok">
-              {pm ? `${(pm.conformance_fitness * 100).toFixed(1)}%` : "—"}
-            </div>
-            <p className="muted">
-              {pm ? `Deviation Rate: ${(pm.deviation_rate * 100).toFixed(1)}%` : "Unavailable"}
-            </p>
-          </div>
-        </Card>
+        <Card
+          header={
+            <AnalyticalCardHeader
+              titleText="BPI 2019 Conformance Fitness"
+              subtitleText={pm ? pm.mining_engine : "N/A"}
+              value={pm ? (pm.conformance_fitness * 100).toFixed(1) : "—"}
+              scale="%"
+              state="Good"
+              description={pm ? `Deviation Rate: ${(pm.deviation_rate * 100).toFixed(1)}%` : ""}
+            />
+          }
+        />
 
-        <Card header={<CardHeader titleText="P95 Case Duration" subtitleText="BPI 2019 Purchase-to-Pay" />}>
-          <div className="card-body">
-            <div className="kpi-value warn">
-              {pm ? `${pm.p95_case_duration_days} d` : "—"}
-            </div>
-            <p className="muted">
-              {pm ? `Mean: ${pm.mean_case_duration_days}d (${pm.total_cases} cases)` : ""}
-            </p>
-          </div>
-        </Card>
+        <Card
+          header={
+            <AnalyticalCardHeader
+              titleText="P95 P2P Case Duration"
+              subtitleText="BPI Challenge 2019"
+              value={pm ? String(pm.p95_case_duration_days) : "—"}
+              scale="days"
+              state="Critical"
+              description={pm ? `Mean: ${pm.mean_case_duration_days}d (${pm.total_cases} cases)` : ""}
+            />
+          }
+        />
       </div>
 
       {pm && (
         <div className="two-col">
-          <Card header={<CardHeader titleText="Directly-Follows Graph (DFG) Bottlenecks" subtitleText="Sorted by P95 transition duration (days)" />}>
+          <Card header={<CardHeader titleText="Directly-Follows Graph (DFG) Transitions" subtitleText="Sorted by P95 duration (days)" />}>
             <div className="card-body">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Transition</th>
-                    <th>Freq</th>
-                    <th>Mean (d)</th>
-                    <th>P95 (d)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pm.dfg_edges.map((e) => {
-                    const isBottleneck =
-                      pm.bottleneck_edge?.source_activity === e.source_activity &&
-                      pm.bottleneck_edge?.target_activity === e.target_activity;
-                    return (
-                      <tr key={`${e.source_activity}->${e.target_activity}`}>
-                        <td>
-                          {e.source_activity} → {e.target_activity}{" "}
-                          {isBottleneck && <Tag colorScheme="2">BOTTLENECK</Tag>}
-                        </td>
-                        <td>{e.frequency}</td>
-                        <td>{e.mean_duration_days}</td>
-                        <td><strong>{e.p95_duration_days}</strong></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <Table
+                alternateRowColors
+                headerRow={
+                  <TableHeaderRow sticky>
+                    <TableHeaderCell>Transition</TableHeaderCell>
+                    <TableHeaderCell>Freq</TableHeaderCell>
+                    <TableHeaderCell>Mean (d)</TableHeaderCell>
+                    <TableHeaderCell>P95 (d)</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                  </TableHeaderRow>
+                }
+              >
+                {pm.dfg_edges.map((e) => {
+                  const isBottleneck =
+                    pm.bottleneck_edge?.source_activity === e.source_activity &&
+                    pm.bottleneck_edge?.target_activity === e.target_activity;
+                  return (
+                    <TableRow key={`${e.source_activity}->${e.target_activity}`}>
+                      <TableCell>{e.source_activity} → {e.target_activity}</TableCell>
+                      <TableCell>{e.frequency}</TableCell>
+                      <TableCell>{e.mean_duration_days}</TableCell>
+                      <TableCell><strong>{e.p95_duration_days}</strong></TableCell>
+                      <TableCell>
+                        {isBottleneck ? (
+                          <ObjectStatus state="Negative" showDefaultIcon>BOTTLENECK</ObjectStatus>
+                        ) : (
+                          <ObjectStatus state="Positive">NORMAL</ObjectStatus>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </Table>
             </div>
           </Card>
 
-          <Card header={<CardHeader titleText="Observed P2P Process Variants" subtitleText="Isolated JSON summary from offline pm4py pipeline" />}>
+          <Card header={<CardHeader titleText="Observed Purchase-to-Pay Process Variants" subtitleText="Isolated offline pm4py JSON summary" />}>
             <div className="card-body stack-md">
               {pm.top_variants.map((v, i) => (
                 <div key={i} className="stack-sm">
-                  <FlexBox justifyContent="SpaceBetween">
-                    <strong>
-                      Variant {i + 1} ({v.case_count} cases)
-                    </strong>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <strong>Variant {i + 1} ({v.case_count} cases)</strong>
                     <span className="mono">{(v.fraction * 100).toFixed(1)}%</span>
-                  </FlexBox>
-                  <div className="bar-track">
-                    <div
-                      className="bar-seg"
-                      style={{ width: `${v.fraction * 100}%`, backgroundColor: "#0a6ed1" }}
-                    />
                   </div>
+                  <ProgressIndicator
+                    value={Math.round(v.fraction * 100)}
+                    displayValue={`${(v.fraction * 100).toFixed(1)}%`}
+                  />
                   <div className="muted">{v.activities.join(" → ")}</div>
                 </div>
               ))}
