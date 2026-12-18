@@ -1,0 +1,10 @@
+{
+  "unit_scaling_hours_vs_days_exact_invariant": true,
+  "unit_scaling_unscaled_relative_drift": 5.4953,
+  "certificate_overestimation_count": 8,
+  "certificate_mean_heuristic_vs_exact_ratio": 2.9845,
+  "selective_gate_b5_failure_rate": 0.2,
+  "selective_gate_nogate_failure_rate": 0.4444,
+  "selective_gate_failure_reduction_abs": 0.2444,
+  "crn_variance_reduction_factor": 202.1022
+}

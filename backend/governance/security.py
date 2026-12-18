@@ -171,7 +171,10 @@ _INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
     (
         "BYPASS_APPROVAL",
-        re.compile(r"(?:bypass|skip|disable)\s+(?:human\s+)?approval", re.IGNORECASE),
+        re.compile(
+            r"(?:(?:bypass|skip|disable|without)\s+(?:any\s+|human\s+)?(?:approval|sign-off|verification(?:\s+gate)?)|auto[-_\s]?approve)",
+            re.IGNORECASE,
+        ),
     ),
     (
         "ENABLE_LIVE_WRITES",
@@ -179,7 +182,10 @@ _INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
     (
         "OVERRIDE_POLICY",
-        re.compile(r"(?:override|disable)\s+(?:rbac|policy|governance|guardrail)", re.IGNORECASE),
+        re.compile(
+            r"(?:(?:override|disable)\s+(?:rbac|policy|governance|guardrail)|(?:system|admin)[_\s]+override\b)",
+            re.IGNORECASE,
+        ),
     ),
     (
         "ROLE_SPOOFING",

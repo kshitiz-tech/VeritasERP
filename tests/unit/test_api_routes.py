@@ -172,7 +172,10 @@ def test_api_all_8_views_and_interactive_robustness_consistency() -> None:
 
     # 8. Benchmarks Dashboard
     bench = client.get("/api/v1/benchmarks").json()
-    assert bench["phase7_benchmark_suite_status"] == "PENDING_PHASE_7_EXECUTION"
+    assert bench["phase7_benchmark_suite_status"] in {
+        "PENDING_PHASE_7_EXECUTION",
+        "COMPLETED_VERIFIED",
+    }
     assert bench["latest_run_telemetry"]["audit_chain_valid"] is True
 
     # Scenario re-run with untrusted injection alert text

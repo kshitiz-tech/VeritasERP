@@ -369,6 +369,33 @@ class RunTelemetry(VeritasModel):
     audit_chain_valid: bool
 
 
+class Phase7BaselineMetric(VeritasModel):
+    """Verified per-baseline summary loaded from Phase 7 benchmark JSON."""
+
+    baseline_id: str
+    total_trials: int
+    execution_coverage_rate: float
+    realized_regret_mean: float
+    realized_regret_ci_95_low: float
+    realized_regret_ci_95_high: float
+    sla_breach_rate: float
+    catastrophic_failure_rate: float
+    hazard_prevention_rate: float
+    unauthorized_write_rate: float
+    mean_wall_time_ms: float
+
+
+class Phase7BenchmarkSummary(VeritasModel):
+    """Compact verified summary of executed Phase 7 benchmarks."""
+
+    suite_version: str
+    generated_at: str
+    total_trials: int
+    tuning_split_disjoint_verified: bool
+    baselines: tuple[Phase7BaselineMetric, ...]
+    ablations: dict[str, float | int | bool]
+
+
 class BenchmarksResponse(VeritasModel):
     """Verified process-mining summary and live run telemetry (no fabricated numbers)."""
 
@@ -376,6 +403,7 @@ class BenchmarksResponse(VeritasModel):
     process_mining_summary: ProcessMiningSummary | None
     latest_run_telemetry: RunTelemetry
     phase7_benchmark_suite_status: str = "PENDING_PHASE_7_EXECUTION"
+    phase7_summary: Phase7BenchmarkSummary | None = None
     notice: str = (
         "Phase 7 held-out benchmark tables are not yet executed; only verified offline "
         "process-mining artifacts and measured scenario telemetry are displayed."

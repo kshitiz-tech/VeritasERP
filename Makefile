@@ -1,4 +1,4 @@
-.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke demo-prototype process-mining dev api-dev frontend-dev frontend-build
+.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke demo-prototype process-mining benchmarks dev api-dev frontend-dev frontend-build
 
 sync:
 	uv sync --extra dev
@@ -35,6 +35,9 @@ demo-prototype:
 
 process-mining:
 	uv run python -m experiments.process_mining.bpi2019_pipeline
+
+benchmarks:
+	uv run python -m experiments.benchmarks.run_suite
 
 dev:
 	@echo "Starting VeritasERP API (http://127.0.0.1:8000) and UI (http://127.0.0.1:5173)..."

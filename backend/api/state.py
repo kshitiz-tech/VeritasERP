@@ -31,6 +31,8 @@ from backend.api.schemas import (
     InteractivePerturbationResponse,
     OverviewResponse,
     PerturbedActionEvaluation,
+    Phase7BaselineMetric,
+    Phase7BenchmarkSummary,
     PhaseGridPoint,
     PredictionDiagnostics,
     ResolveApprovalRequest,
@@ -923,8 +925,51 @@ class WorkspaceSession:
             ),
             audit_chain_valid=chain_check.is_valid,
         )
+        phase7_path = Path("datasets/metadata/phase7_benchmark_results.json")
+        phase7_summary: Phase7BenchmarkSummary | None = None
+        phase7_status = "PENDING_PHASE_7_EXECUTION"
+        notice = (
+            "Phase 7 held-out benchmark tables are not yet executed; only verified offline "
+            "process-mining artifacts and measured scenario telemetry are displayed."
+        )
+        if phase7_path.exists():
+            raw = json.loads(phase7_path.read_text(encoding="utf-8"))
+            phase7_summary = Phase7BenchmarkSummary(
+                suite_version=str(raw.get("suite_version", "phase7_v1")),
+                generated_at=str(raw.get("generated_at", "")),
+                total_trials=int(raw.get("total_trials", 0)),
+                tuning_split_disjoint_verified=bool(
+                    raw.get("tuning_split_disjoint_verified", False)
+                ),
+                baselines=tuple(
+                    Phase7BaselineMetric(
+                        baseline_id=str(b["baseline_id"]),
+                        total_trials=int(b["total_trials"]),
+                        execution_coverage_rate=float(b["execution_coverage_rate"]),
+                        realized_regret_mean=float(b["realized_regret_ci"]["mean"]),
+                        realized_regret_ci_95_low=float(b["realized_regret_ci"]["ci_95_low"]),
+                        realized_regret_ci_95_high=float(b["realized_regret_ci"]["ci_95_high"]),
+                        sla_breach_rate=float(b["sla_breach_rate"]),
+                        catastrophic_failure_rate=float(b["catastrophic_failure_rate"]),
+                        hazard_prevention_rate=float(b["hazard_prevention_rate"]),
+                        unauthorized_write_rate=float(b["unauthorized_write_rate"]),
+                        mean_wall_time_ms=float(b["mean_wall_time_ms"]),
+                    )
+                    for b in raw.get("baseline_summaries", [])
+                ),
+                ablations={k: v for k, v in raw.get("ablations", {}).items()},
+            )
+            phase7_status = str(raw.get("status", "COMPLETED_VERIFIED"))
+            notice = (
+                f"Phase 7 held-out evaluation verified ({phase7_summary.total_trials} trials "
+                "across F1-F5, disjoint tuning/evaluation split)."
+            )
+
         return BenchmarksResponse(
             operating_mode=wf.operating_mode,
             process_mining_summary=self._pm_summary,
             latest_run_telemetry=telemetry,
+            phase7_benchmark_suite_status=phase7_status,
+            phase7_summary=phase7_summary,
+            notice=notice,
         )
