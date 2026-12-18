@@ -1,4 +1,4 @@
-.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke
+.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke demo-prototype process-mining
 
 sync:
 	uv sync --extra dev
@@ -29,3 +29,9 @@ migrate:
 
 sap-smoke:
 	uv run python -m scripts.verify_sap_sandbox
+
+demo-prototype:
+	uv run python -m scripts.run_prototype --seed 42
+
+process-mining:
+	uv run python -m experiments.process_mining.bpi2019_pipeline

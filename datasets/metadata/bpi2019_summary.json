@@ -1,0 +1,123 @@
+{
+  "dataset_name": "bpi_challenge_2019_sample",
+  "source_file": "sample_bpi2019_p2p.csv",
+  "mining_engine": "offline_csv_dfg_fallback",
+  "total_cases": 5,
+  "total_events": 31,
+  "conformance_fitness": 0.6,
+  "deviation_rate": 0.4,
+  "mean_case_duration_days": 17.8313,
+  "p95_case_duration_days": 25.3917,
+  "bottleneck_edge": {
+    "source_activity": "Change Delivery Date",
+    "target_activity": "Goods Receipt",
+    "frequency": 2,
+    "mean_duration_days": 12.0417,
+    "p95_duration_days": 12.2667
+  },
+  "dfg_edges": [
+    {
+      "source_activity": "Change Delivery Date",
+      "target_activity": "Goods Receipt",
+      "frequency": 2,
+      "mean_duration_days": 12.0417,
+      "p95_duration_days": 12.2667
+    },
+    {
+      "source_activity": "Vendor Confirmation",
+      "target_activity": "Goods Receipt",
+      "frequency": 3,
+      "mean_duration_days": 5.2083,
+      "p95_duration_days": 5.7208
+    },
+    {
+      "source_activity": "Record Invoice Receipt",
+      "target_activity": "Clear Invoice",
+      "frequency": 5,
+      "mean_duration_days": 4.3,
+      "p95_duration_days": 4.8
+    },
+    {
+      "source_activity": "Change Price",
+      "target_activity": "Change Delivery Date",
+      "frequency": 1,
+      "mean_duration_days": 4.25,
+      "p95_duration_days": 4.25
+    },
+    {
+      "source_activity": "Create Purchase Order",
+      "target_activity": "Change Price",
+      "frequency": 1,
+      "mean_duration_days": 3.9583,
+      "p95_duration_days": 3.9583
+    },
+    {
+      "source_activity": "Create Purchase Order",
+      "target_activity": "Change Delivery Date",
+      "frequency": 1,
+      "mean_duration_days": 3.8333,
+      "p95_duration_days": 3.8333
+    },
+    {
+      "source_activity": "Create Purchase Order",
+      "target_activity": "Vendor Confirmation",
+      "frequency": 3,
+      "mean_duration_days": 1.8368,
+      "p95_duration_days": 2.1562
+    },
+    {
+      "source_activity": "Goods Receipt",
+      "target_activity": "Record Invoice Receipt",
+      "frequency": 5,
+      "mean_duration_days": 0.9917,
+      "p95_duration_days": 1.1583
+    },
+    {
+      "source_activity": "Create Purchase Requisition",
+      "target_activity": "Create Purchase Order",
+      "frequency": 5,
+      "mean_duration_days": 1.0875,
+      "p95_duration_days": 1.1167
+    }
+  ],
+  "top_variants": [
+    {
+      "activities": [
+        "Create Purchase Requisition",
+        "Create Purchase Order",
+        "Vendor Confirmation",
+        "Goods Receipt",
+        "Record Invoice Receipt",
+        "Clear Invoice"
+      ],
+      "case_count": 3,
+      "fraction": 0.6
+    },
+    {
+      "activities": [
+        "Create Purchase Requisition",
+        "Create Purchase Order",
+        "Change Delivery Date",
+        "Goods Receipt",
+        "Record Invoice Receipt",
+        "Clear Invoice"
+      ],
+      "case_count": 1,
+      "fraction": 0.2
+    },
+    {
+      "activities": [
+        "Create Purchase Requisition",
+        "Create Purchase Order",
+        "Change Price",
+        "Change Delivery Date",
+        "Goods Receipt",
+        "Record Invoice Receipt",
+        "Clear Invoice"
+      ],
+      "case_count": 1,
+      "fraction": 0.2
+    }
+  ],
+  "generated_at": "2026-12-18T00:22:46.354569Z"
+}

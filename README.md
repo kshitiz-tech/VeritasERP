@@ -1,7 +1,7 @@
 # VeritasERP: Robustness-Aware Enterprise AI Agent
 
-> **Implementation Status:** **Phase 4 (Decision Robustness Core — Stages A–F) Complete.**
-> Domain models, SQLAlchemy/Alembic persistence schema, seeded Digital Twin (`small_v1`/`medium_v1`/`large_v1`) with strict leakage isolation, `ERPDataProvider` + OData V2/V4 `SAPSandboxProvider`, NetworkX Knowledge Graph, statistical prediction baselines, SimPy Monte Carlo DES (CRN), OR-Tools MILP + exhaustive oracle, and the unit-consistent Decision Robustness Core (Stages A–F: analytical pairwise/multi-action, Stage C constrained QP/LP, Stage D certified bounds vs. heuristics + exact PWA hinge regime enumeration, Stage E $\varepsilon$-regret & CVaR, and Stage F selective verification policy + VOI) are implemented and tested. Phases 5–8 (Agent Orchestration, Governance, Frontend, Benchmarks) are upcoming.
+> **Implementation Status:** **Phase 5 (Agent Orchestration, Process Mining & Governance) Complete.**
+> Domain models, SQLAlchemy/Alembic persistence schema, seeded Digital Twin (`small_v1`/`medium_v1`/`large_v1`) with strict leakage isolation, `ERPDataProvider` + OData V2/V4 `SAPSandboxProvider`, NetworkX Knowledge Graph, statistical prediction baselines, SimPy Monte Carlo DES (CRN), OR-Tools MILP + exhaustive oracle, unit-consistent Decision Robustness Core (Stages A–F), deterministic 8-role `VeritasWorkflowOrchestrator` with bounded LLM adapter, RBAC/prompt-injection/audit-hash-chain `GovernanceService`, isolated offline `pm4py` process mining pipeline, and the reproducible 16-point `PROT-001` prototype are implemented and tested. Phases 6–8 (Enterprise Frontend, Experimental Benchmarks, Deployment & Publication) are upcoming.
 
 ## Overview
 

@@ -59,7 +59,7 @@ addopts = "-m 'not sap_sandbox'"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["backend", "tests", "scripts"]
+src = ["backend", "tests", "scripts", "experiments"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "N", "W", "RUF"]
