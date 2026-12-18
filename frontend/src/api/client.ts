@@ -1,8 +1,10 @@
 import type {
+  AlertSanitizationTestResponse,
   ApprovalsStateResponse,
   AuditExplorerResponse,
   BenchmarksResponse,
   DisruptionInvestigationResponse,
+  ERPStateResponse,
   GraphImpactResponse,
   InteractivePerturbationResponse,
   NormType,
@@ -27,6 +29,8 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 export const veritasApi = {
   getOverview: () => requestJson<OverviewResponse>("/api/v1/overview"),
 
+  getErpState: () => requestJson<ERPStateResponse>("/api/v1/erp/state"),
+
   runScenario: (payload: {
     scenario_type: "prot_001" | "small_v1" | "medium_v1";
     seed: number;
@@ -41,6 +45,12 @@ export const veritasApi = {
 
   getDisruption: () =>
     requestJson<DisruptionInvestigationResponse>("/api/v1/disruptions/current"),
+
+  testAlertSanitization: (raw_alert_text: string) =>
+    requestJson<AlertSanitizationTestResponse>("/api/v1/disruptions/test-alert", {
+      method: "POST",
+      body: JSON.stringify({ raw_alert_text }),
+    }),
 
   getGraphImpact: () => requestJson<GraphImpactResponse>("/api/v1/graph/impact"),
 

@@ -45,6 +45,96 @@ export interface UncertaintyMetadata {
   is_imputed: boolean;
 }
 
+export interface Supplier {
+  id: string;
+  name: string;
+  country: string;
+  reliability_score: number;
+  base_lead_time_days: number;
+  lead_time_std_days: number;
+  switching_cost: { amount: number; currency: string };
+  min_order_quantity: number;
+  max_capacity_units: number;
+  is_eligible: boolean;
+  provenance: SourceProvenance;
+}
+
+export interface Material {
+  id: string;
+  sku: string;
+  name: string;
+  base_unit: string;
+  standard_unit_cost: { amount: number; currency: string };
+  is_critical: boolean;
+  substitute_material_ids: string[];
+  provenance: SourceProvenance;
+}
+
+export interface InventoryRecord {
+  id: string;
+  material_id: string;
+  warehouse_id: string;
+  quantity_on_hand: { value: number; unit: string };
+  reserved_quantity: { value: number; unit: string };
+  stock_type: string;
+  provenance: SourceProvenance;
+  uncertainty: UncertaintyMetadata;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  supplier_id: string;
+  order_date: string;
+  currency: string;
+  status: string;
+  items: Array<{
+    item_number: string;
+    material_id: string;
+    quantity: { value: number; unit: string };
+    unit_price: { amount: number; currency: string };
+    expected_delivery_date: string;
+  }>;
+  provenance: SourceProvenance;
+}
+
+export interface ProductionOrder {
+  id: string;
+  facility_id: string;
+  material_id: string;
+  target_quantity: { value: number; unit: string };
+  due_date: string;
+  priority: number;
+  status: string;
+}
+
+export interface SalesOrder {
+  id: string;
+  customer_id: string;
+  material_id: string;
+  ordered_quantity: { value: number; unit: string };
+  unit_revenue: { amount: number; currency: string };
+  due_date: string;
+  late_penalty_per_day: { amount: number; currency: string };
+  max_tolerable_delay_days: number;
+  priority: number;
+}
+
+export interface ERPStateResponse {
+  operating_mode: OperatingMode;
+  scenario_id: string;
+  seed: number;
+  suppliers: Supplier[];
+  materials: Material[];
+  inventory_records: InventoryRecord[];
+  purchase_orders: PurchaseOrder[];
+  production_orders: ProductionOrder[];
+  sales_orders: SalesOrder[];
+  sap_sandbox_recorded_suppliers: Supplier[];
+  sap_sandbox_recorded_materials: Material[];
+  sap_sandbox_recorded_orders: PurchaseOrder[];
+  sap_sandbox_notice: string;
+}
+
 export interface DisruptionEvent {
   id: string;
   disruption_type: string;
@@ -139,14 +229,80 @@ export interface GroundedExplanation {
   llm_fallback_triggered: boolean;
 }
 
+export interface PredictionDiagnostics {
+  delay_prediction: {
+    point_estimate: number;
+    std_error: number;
+    lower_95: number;
+    upper_95: number;
+    model_name: string;
+    sample_size: number;
+  };
+  delay_eval: {
+    mae: number;
+    rmse: number;
+    empirical_coverage_95: number;
+    mean_interval_width: number;
+    n_test: number;
+  };
+  demand_forecast: {
+    point_estimate: number;
+    std_error: number;
+    lower_95: number;
+    upper_95: number;
+    model_name: string;
+    sample_size: number;
+  };
+  stockout_risk: {
+    probability: number;
+    lower_95: number;
+    upper_95: number;
+    model_name: string;
+    sample_size: number;
+  };
+  stockout_calibration: {
+    brier_score: number;
+    expected_calibration_error: number;
+    n_test: number;
+  };
+  disruption_risk: {
+    probability: number;
+    lower_95: number;
+    upper_95: number;
+    model_name: string;
+    sample_size: number;
+  };
+}
+
 export interface DisruptionInvestigationResponse {
   operating_mode: OperatingMode;
   scenario_id: string;
   disruption: DisruptionEvent;
   injection_signals_detected: string[];
   completeness_score: number;
+  prediction_diagnostics: PredictionDiagnostics;
   trace_entries: DecisionTraceEntry[];
   explanation: GroundedExplanation;
+}
+
+export interface AlertSanitizationTestResponse {
+  sanitized: {
+    source_label: string;
+    sanitized_text: string;
+    wrapped_for_llm: string;
+    injection_signals_detected: string[];
+    was_truncated: boolean;
+  };
+  proposal: {
+    disruption_type: string;
+    affected_entity_type: string;
+    affected_entity_id: string;
+    estimated_delay_days: number;
+    severity: number;
+    sanitized_description: string;
+    injection_signals_detected: string[];
+    validated_against_erp_master: boolean;
+  };
 }
 
 export interface GraphNodeView {
@@ -278,6 +434,24 @@ export interface StrategyComparisonResponse {
     optimal_plan: MitigationAllocationPlan | null;
   } | null;
   simulation_metrics: SimulationMetrics[];
+  crn_diagnostics: {
+    compared_plan_ids: [string, string];
+    num_trials: number;
+    replications_per_trial: number;
+    crn_diff_variance: number;
+    independent_diff_variance: number;
+    variance_reduction_pct: number;
+  } | null;
+}
+
+export interface PairwiseFlipResult {
+  rival_action_id: string;
+  mechanism: string;
+  radius: number;
+  counterfactual_delta: number[] | null;
+  margin_at_nominal: number;
+  is_finite: boolean;
+  notes: string;
 }
 
 export interface RobustnessAnalysisResult {
@@ -297,6 +471,7 @@ export interface RobustnessAnalysisResult {
   counterfactual_state: number[] | null;
   dominant_parameter: string | null;
   parameter_contributions: Record<string, number>;
+  pairwise_results?: PairwiseFlipResult[];
   scaling_description: string;
   counterfactual_summary: string;
 }
@@ -309,6 +484,21 @@ export interface SliderBound {
   min_delta: number;
   max_delta: number;
   step: number;
+}
+
+export interface PhaseGridPoint {
+  delta_lead_time_days: number;
+  delta_backup_unit_price_usd: number;
+  winner_id: string | null;
+  is_nominal_winner_feasible: boolean;
+  norm_l2: number;
+  realized_regret: number;
+}
+
+export interface EpsilonCurvePoint {
+  epsilon: number;
+  epsilon_radius: number;
+  is_infinite: boolean;
 }
 
 export interface RobustnessLabResponse {
@@ -348,6 +538,17 @@ export interface RobustnessLabResponse {
     costs_by_plan_id: Record<string, number>;
     feasible_by_plan_id: Record<string, boolean>;
   }>;
+  phase_grid: PhaseGridPoint[];
+  epsilon_curve: EpsilonCurvePoint[];
+  unit_invariance_check: {
+    radius_days: number;
+    radius_hours: number;
+    abs_difference: number;
+    is_invariant: boolean;
+  } | null;
+  mahalanobis_radius: number | null;
+  mahalanobis_chi2_coverage: number | null;
+  chebyshev_coverage_lower_bound: number | null;
 }
 
 export interface InteractivePerturbationResponse {
@@ -365,6 +566,7 @@ export interface InteractivePerturbationResponse {
   nominal_winner_feasible_at_perturbed: boolean;
   realized_regret: number;
   regret_exceeds_epsilon: boolean;
+  chi2_coverage_at_delta: number | null;
   parameter_contributions: Record<string, number>;
   action_evaluations: Array<{
     plan_id: string;
@@ -412,6 +614,14 @@ export interface ApprovalsStateResponse {
   } | null;
   approvals: ApprovalRequest[];
   execution_outcomes: ExecutionOutcome[];
+  post_hoc_realized: {
+    is_realized_outcome: boolean;
+    selected_action_id: string;
+    realized_cost: number;
+    realized_completion_days: number;
+    realized_delay_days: number;
+    realized_feasibility: string;
+  } | null;
 }
 
 export interface AuditEvent {

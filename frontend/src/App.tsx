@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   BusyIndicator,
+  Button,
   MessageStrip,
   ShellBar,
   SideNavigation,
   SideNavigationItem,
+  Tag,
 } from "@ui5/webcomponents-react";
 import { veritasApi } from "./api/client";
 import { ApprovalCenterPage } from "./pages/ApprovalCenterPage";
@@ -20,6 +22,7 @@ import type {
   AuditExplorerResponse,
   BenchmarksResponse,
   DisruptionInvestigationResponse,
+  ERPStateResponse,
   GraphImpactResponse,
   OverviewResponse,
   RobustnessLabResponse,
@@ -38,6 +41,7 @@ type NavKey =
 
 interface WorkspaceBundle {
   overview: OverviewResponse;
+  erpState: ERPStateResponse;
   disruption: DisruptionInvestigationResponse;
   graph: GraphImpactResponse;
   strategies: StrategyComparisonResponse;
@@ -59,6 +63,7 @@ export default function App() {
     try {
       const [
         overview,
+        erpState,
         disruption,
         graph,
         strategies,
@@ -68,6 +73,7 @@ export default function App() {
         benchmarks,
       ] = await Promise.all([
         veritasApi.getOverview(),
+        veritasApi.getErpState(),
         veritasApi.getDisruption(),
         veritasApi.getGraphImpact(),
         veritasApi.getStrategies(),
@@ -78,6 +84,7 @@ export default function App() {
       ]);
       setBundle({
         overview,
+        erpState,
         disruption,
         graph,
         strategies,
@@ -114,7 +121,7 @@ export default function App() {
         primaryTitle="VeritasERP"
         secondaryTitle={
           bundle
-            ? `${bundle.overview.operating_mode} | ${bundle.overview.scenario_id} (seed=${bundle.overview.seed})`
+            ? `${bundle.overview.operating_mode} | ${bundle.overview.scenario_id} (seed=${bundle.overview.seed}) | Verdict: ${bundle.overview.verification_verdict}`
             : "Robustness-Aware Enterprise AI Cockpit"
         }
       />
@@ -133,7 +140,7 @@ export default function App() {
               selected={activeNav === "overview"}
             />
             <SideNavigationItem
-              text="2. Disruption Investigation"
+              text="2. Disruption & Predictions"
               icon="alert"
               data-key="disruption"
               selected={activeNav === "disruption"}
@@ -175,15 +182,48 @@ export default function App() {
               selected={activeNav === "benchmarks"}
             />
           </SideNavigation>
+
+          <div className="sidebar-footer stack-sm">
+            <div>
+              <strong>Runtime Status:</strong>{" "}
+              <Tag colorScheme={bundle ? "8" : "2"}>
+                {bundle ? "API CONNECTED" : "API OFFLINE"}
+              </Tag>
+            </div>
+            {bundle && (
+              <>
+                <div>
+                  Audit Chain:{" "}
+                  <strong>{bundle.overview.audit_chain_valid ? "SHA-256 VALID" : "BROKEN"}</strong>{" "}
+                  ({bundle.overview.audit_event_count})
+                </div>
+                <div>
+                  Selected: <strong>{bundle.overview.selected_action_id ?? "NONE"}</strong>
+                </div>
+              </>
+            )}
+            <Button design="Transparent" onClick={() => void loadAll()}>
+              Refresh Live State
+            </Button>
+          </div>
         </aside>
 
         <main className="app-content">
-          {error && <MessageStrip design="Negative">{error}</MessageStrip>}
+          {error && (
+            <MessageStrip design="Negative" style={{ marginBottom: "1rem" }}>
+              {error} — Start both backend & frontend together with <code>make dev</code> (or{" "}
+              <code>make api-dev</code> in a second terminal).
+            </MessageStrip>
+          )}
           {loading && !bundle && <BusyIndicator active size="L" />}
           {bundle && (
             <>
               {activeNav === "overview" && (
-                <OverviewPage data={bundle.overview} onRefresh={loadAll} />
+                <OverviewPage
+                  data={bundle.overview}
+                  erpState={bundle.erpState}
+                  onRefresh={loadAll}
+                />
               )}
               {activeNav === "disruption" && (
                 <DisruptionInvestigationPage data={bundle.disruption} />

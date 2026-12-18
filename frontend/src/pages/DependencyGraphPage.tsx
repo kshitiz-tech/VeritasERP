@@ -1,14 +1,34 @@
 import { useMemo, useState } from "react";
-import { Card, CardHeader, FlexBox, Tag, Title } from "@ui5/webcomponents-react";
+import { Card, CardHeader, FlexBox, MessageStrip, Tag, Title } from "@ui5/webcomponents-react";
 import { OperatingModeBadge } from "../components/Badges";
 import type { GraphImpactResponse, GraphNodeView } from "../types/veritas";
 
+const EDGE_COLORS: Record<string, string> = {
+  SUPPLIES: "#0a6ed1",
+  CONTAINS: "#475569",
+  REQUIRES: "#d97706",
+  PRODUCES: "#107e3e",
+  FULFILLS: "#7c3aed",
+  DELIVERS_TO: "#bb0000",
+  DEPENDS_ON: "#0891b2",
+};
+
 export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
   const [selectedId, setSelectedId] = useState<string>(data.propagation.source_node_id);
+  const [criticalOnly, setCriticalOnly] = useState(false);
+
+  const visibleNodes = useMemo(
+    () =>
+      criticalOnly
+        ? data.nodes.filter((n) => n.is_on_critical_path || n.is_source)
+        : data.nodes,
+    [criticalOnly, data.nodes],
+  );
+  const visibleIds = useMemo(() => new Set(visibleNodes.map((n) => n.node_id)), [visibleNodes]);
 
   const layout = useMemo(() => {
     const byHop = new Map<number, GraphNodeView[]>();
-    for (const node of data.nodes) {
+    for (const node of visibleNodes) {
       const hop = node.hop_distance ?? 0;
       const list = byHop.get(hop) ?? [];
       list.push(node);
@@ -16,133 +36,231 @@ export function DependencyGraphPage({ data }: { data: GraphImpactResponse }) {
     }
     const hops = Array.from(byHop.keys()).sort((a, b) => a - b);
     const coords = new Map<string, { x: number; y: number }>();
-    const colWidth = 210;
-    const rowHeight = 82;
+    const colWidth = 225;
+    const rowHeight = 84;
     let maxRows = 1;
     hops.forEach((hop, colIdx) => {
       const list = byHop.get(hop) ?? [];
       maxRows = Math.max(maxRows, list.length);
       list.forEach((node, rowIdx) => {
         coords.set(node.node_id, {
-          x: 110 + colIdx * colWidth,
-          y: 65 + rowIdx * rowHeight,
+          x: 115 + colIdx * colWidth,
+          y: 78 + rowIdx * rowHeight,
         });
       });
     });
     return {
+      hops,
       coords,
-      width: Math.max(760, hops.length * colWidth + 140),
-      height: Math.max(320, maxRows * rowHeight + 80),
+      colWidth,
+      width: Math.max(820, hops.length * colWidth + 140),
+      height: Math.max(330, maxRows * rowHeight + 100),
     };
-  }, [data.nodes]);
+  }, [visibleNodes]);
 
   const selectedNode = data.nodes.find((n) => n.node_id === selectedId) ?? data.nodes[0];
 
   return (
     <div className="page-grid">
-      <FlexBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+      <div className="page-hero">
         <div>
-          <Title level="H3">Enterprise Knowledge Graph & Ripple Impact</Title>
+          <Title level="H3">Enterprise Knowledge Graph & Temporal Ripple Impact</Title>
           <p className="muted">
-            Affected Sales Orders: {data.propagation.affected_sales_orders.join(", ") || "None"} |
-            Revenue at Risk: ${data.propagation.total_revenue_at_risk.toLocaleString()}
+            Affected Sales Orders: {data.propagation.affected_sales_orders.join(", ") || "None"} ·
+            Revenue at Risk: ${data.propagation.total_revenue_at_risk.toLocaleString()} · Daily
+            Penalty Exposure: ${data.propagation.max_daily_penalty_exposure.toLocaleString()}/d
           </p>
         </div>
-        <OperatingModeBadge mode={data.operating_mode} />
-      </FlexBox>
+        <FlexBox alignItems="Center" style={{ gap: "0.5rem" }}>
+          <OperatingModeBadge mode={data.operating_mode} />
+          <Tag colorScheme={data.propagation.cycles_detected.length === 0 ? "8" : "2"}>
+            {data.propagation.cycles_detected.length === 0
+              ? "DAG ACYCLIC VERIFIED"
+              : `${data.propagation.cycles_detected.length} CYCLES`}
+          </Tag>
+        </FlexBox>
+      </div>
 
-      <Card header={<CardHeader titleText="Interactive Causal Impact Subgraph" subtitleText="Click any node to inspect propagated delay, temporal slack, and importance" />}>
-        <div className="card-body" style={{ overflowX: "auto" }}>
-          <svg width={layout.width} height={layout.height} style={{ background: "#f7f9fc", borderRadius: 8 }}>
-            <defs>
-              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-                <path d="M0,0 L0,6 L8,3 z" fill="#5b738b" />
-              </marker>
-            </defs>
-            {data.edges.map((e, i) => {
-              const s = layout.coords.get(e.source);
-              const t = layout.coords.get(e.target);
-              if (!s || !t) return null;
-              return (
-                <g key={`${e.source}-${e.target}-${i}`}>
-                  <line
-                    x1={s.x + 68}
-                    y1={s.y}
-                    x2={t.x - 74}
-                    y2={t.y}
-                    stroke="#7b91a8"
-                    strokeWidth={1.8}
-                    markerEnd="url(#arrow)"
-                  />
-                  <text
-                    x={(s.x + t.x) / 2}
-                    y={(s.y + t.y) / 2 - 6}
-                    fontSize={10}
-                    fill="#475569"
-                    textAnchor="middle"
-                  >
-                    {e.edge_type}
-                  </text>
-                </g>
-              );
-            })}
-            {data.nodes.map((node) => {
-              const pos = layout.coords.get(node.node_id);
-              if (!pos) return null;
-              const isSelected = node.node_id === selectedNode?.node_id;
-              const fill = node.is_source
-                ? "#fde8e8"
-                : node.is_on_critical_path
-                  ? "#fff4e5"
-                  : "#ffffff";
-              const stroke = isSelected
-                ? "#0a6ed1"
-                : node.is_on_critical_path
-                  ? "#d97706"
-                  : "#94a3b8";
-              return (
-                <g
-                  key={node.node_id}
-                  transform={`translate(${pos.x - 68}, ${pos.y - 24})`}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => setSelectedId(node.node_id)}
+      <Card
+        header={
+          <CardHeader
+            titleText="Interactive Causal Impact Subgraph"
+            subtitleText="Click any node to inspect propagated delay, temporal slack, and importance centrality"
+          />
+        }
+      >
+        <div className="card-body">
+          <FlexBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" style={{ marginBottom: "0.75rem", gap: "0.5rem" }}>
+            <div className="tab-strip" style={{ marginBottom: 0 }}>
+              <button
+                type="button"
+                className={`tab-btn ${!criticalOnly ? "active" : ""}`}
+                onClick={() => setCriticalOnly(false)}
+              >
+                Full Impact Subgraph ({data.nodes.length} nodes)
+              </button>
+              <button
+                type="button"
+                className={`tab-btn ${criticalOnly ? "active" : ""}`}
+                onClick={() => setCriticalOnly(true)}
+              >
+                Critical Path Only ({data.propagation.critical_path_node_ids.length} nodes)
+              </button>
+            </div>
+            <FlexBox wrap="Wrap" style={{ gap: "0.4rem" }}>
+              {Object.entries(EDGE_COLORS).map(([etype, col]) => (
+                <span key={etype} className="mono" style={{ fontSize: "0.74rem", color: col }}>
+                  ● {etype}
+                </span>
+              ))}
+            </FlexBox>
+          </FlexBox>
+
+          <div style={{ overflowX: "auto" }}>
+            <svg
+              width={layout.width}
+              height={layout.height}
+              style={{ background: "#f7fafe", borderRadius: 10, border: "1px solid #dce3ec" }}
+            >
+              <defs>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+                  <path d="M0,0 L0,6 L8,3 z" fill="#475569" />
+                </marker>
+              </defs>
+              {layout.hops.map((hop, colIdx) => (
+                <text
+                  key={`hop-hdr-${hop}`}
+                  x={115 + colIdx * layout.colWidth}
+                  y={26}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fontWeight={700}
+                  fill="#475569"
                 >
-                  <rect
-                    width={136}
-                    height={48}
-                    rx={8}
-                    fill={fill}
-                    stroke={stroke}
-                    strokeWidth={isSelected ? 2.5 : 1.5}
-                  />
-                  <text x={68} y={19} textAnchor="middle" fontSize={11} fontWeight={700} fill="#0f172a">
-                    {node.entity_id}
-                  </text>
-                  <text x={68} y={36} textAnchor="middle" fontSize={10} fill="#475569">
-                    {node.node_type} (+{node.propagated_delay_days}d)
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+                  HOP {hop}
+                </text>
+              ))}
+              {data.edges
+                .filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target))
+                .map((e, i) => {
+                  const s = layout.coords.get(e.source);
+                  const t = layout.coords.get(e.target);
+                  if (!s || !t) return null;
+                  const strokeCol = EDGE_COLORS[e.edge_type] ?? "#64748b";
+                  return (
+                    <g key={`${e.source}-${e.target}-${i}`}>
+                      <line
+                        x1={s.x + 76}
+                        y1={s.y}
+                        x2={t.x - 82}
+                        y2={t.y}
+                        stroke={strokeCol}
+                        strokeWidth={2}
+                        markerEnd="url(#arrow)"
+                      />
+                      <text
+                        x={(s.x + t.x) / 2}
+                        y={(s.y + t.y) / 2 - 7}
+                        fontSize={10}
+                        fill={strokeCol}
+                        fontWeight={600}
+                        textAnchor="middle"
+                      >
+                        {e.edge_type}
+                      </text>
+                    </g>
+                  );
+                })}
+              {visibleNodes.map((node) => {
+                const pos = layout.coords.get(node.node_id);
+                if (!pos) return null;
+                const isSelected = node.node_id === selectedNode?.node_id;
+                const fill = node.is_source
+                  ? "#fde8e8"
+                  : node.is_on_critical_path
+                    ? "#fff4e5"
+                    : "#ffffff";
+                const stroke = isSelected
+                  ? "#0a6ed1"
+                  : node.is_on_critical_path
+                    ? "#d97706"
+                    : "#94a3b8";
+                return (
+                  <g
+                    key={node.node_id}
+                    transform={`translate(${pos.x - 76}, ${pos.y - 26})`}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => setSelectedId(node.node_id)}
+                  >
+                    <rect
+                      width={152}
+                      height={52}
+                      rx={8}
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth={isSelected ? 2.8 : 1.6}
+                    />
+                    <text x={76} y={20} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#0f172a">
+                      {node.entity_id}
+                    </text>
+                    <text x={76} y={37} textAnchor="middle" fontSize={10} fill="#475569">
+                      {node.node_type} · +{node.propagated_delay_days}d
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
         </div>
       </Card>
 
       {selectedNode && (
-        <Card header={<CardHeader titleText={`Inspected Node: ${selectedNode.node_id}`} />}>
-          <div className="card-body">
-            <FlexBox wrap="Wrap" style={{ gap: "1rem" }}>
-              <Tag colorScheme="6">Hop: {selectedNode.hop_distance ?? 0}</Tag>
-              <Tag colorScheme="1">Delay: +{selectedNode.propagated_delay_days}d</Tag>
-              <Tag colorScheme="7">
-                Slack: {selectedNode.slack_days !== null ? `${selectedNode.slack_days}d` : "N/A"}
-              </Tag>
-              <Tag colorScheme="8">Importance: {selectedNode.importance_score.toFixed(3)}</Tag>
-              {selectedNode.is_on_critical_path && <Tag colorScheme="2">CRITICAL PATH</Tag>}
-            </FlexBox>
-          </div>
-        </Card>
+        <MessageStrip design="Information" hideCloseButton>
+          <strong>Inspected Node {selectedNode.node_id}</strong> — Hop:{" "}
+          {selectedNode.hop_distance ?? 0} | Propagated Delay: +{selectedNode.propagated_delay_days}d |
+          Temporal Slack:{" "}
+          {selectedNode.slack_days !== null ? `${selectedNode.slack_days}d` : "N/A"} |
+          Importance Score: {selectedNode.importance_score.toFixed(3)}{" "}
+          {selectedNode.is_on_critical_path ? "· ON CRITICAL PATH" : ""}
+        </MessageStrip>
       )}
+
+      <Card header={<CardHeader titleText="Critical Path & Downstream Slack Waterfall" />}>
+        <div className="card-body">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Node</th>
+                <th>Type</th>
+                <th>Hop</th>
+                <th>Propagated Delay</th>
+                <th>Slack</th>
+                <th>Importance</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.nodes.map((n) => (
+                <tr key={n.node_id}>
+                  <td><strong>{n.entity_id}</strong></td>
+                  <td>{n.node_type}</td>
+                  <td>{n.hop_distance ?? 0}</td>
+                  <td>+{n.propagated_delay_days}d</td>
+                  <td>{n.slack_days !== null ? `${n.slack_days}d` : "—"}</td>
+                  <td>{n.importance_score.toFixed(3)}</td>
+                  <td>
+                    {n.is_on_critical_path ? (
+                      <Tag colorScheme="2">CRITICAL PATH</Tag>
+                    ) : (
+                      <Tag colorScheme="8">BUFFER</Tag>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       <div className="two-col">
         <Card header={<CardHeader titleText="Eligible Alternative Suppliers" />}>

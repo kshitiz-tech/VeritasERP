@@ -1,4 +1,4 @@
-.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke demo-prototype process-mining api-dev frontend-dev frontend-build
+.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke demo-prototype process-mining dev api-dev frontend-dev frontend-build
 
 sync:
 	uv sync --extra dev
@@ -36,11 +36,15 @@ demo-prototype:
 process-mining:
 	uv run python -m experiments.process_mining.bpi2019_pipeline
 
+dev:
+	@echo "Starting VeritasERP API (http://127.0.0.1:8000) and UI (http://127.0.0.1:5173)..."
+	@bash -c 'trap "kill 0" EXIT INT TERM; .venv/bin/uvicorn backend.api.app:app --host 127.0.0.1 --port 8000 & (cd frontend && npm run dev -- --host 127.0.0.1 --port 5173) & wait'
+
 api-dev:
-	uv run uvicorn backend.api.app:app --reload --host 127.0.0.1 --port 8000
+	.venv/bin/uvicorn backend.api.app:app --reload --host 127.0.0.1 --port 8000
 
 frontend-dev:
-	cd frontend && npm run dev
+	cd frontend && npm run dev -- --host 127.0.0.1 --port 5173
 
 frontend-build:
 	cd frontend && npm run typecheck && npm run build

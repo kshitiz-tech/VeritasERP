@@ -50,20 +50,30 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
 
   return (
     <div className="page-grid">
-      <FlexBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+      <div className="page-hero">
         <div>
-          <Title level="H3">Human-in-the-Loop Approval Center</Title>
+          <Title level="H3">Human-in-the-Loop Approval & Execution Gate</Title>
           <p className="muted">
-            Live SAP writes:{" "}
-            <strong>{data.veritas_allow_sap_writes ? "AUTHORIZED" : "DISABLED (Read-Only Default)"}</strong>
+            Live SAP Writes:{" "}
+            <strong>
+              {data.veritas_allow_sap_writes ? "AUTHORIZED" : "DISABLED (Read-Only Default)"}
+            </strong>{" "}
+            · Mandatory deterministic dry-run + idempotency key enforced
           </p>
         </div>
         <OperatingModeBadge mode={data.operating_mode} />
-      </FlexBox>
+      </div>
 
       {error && <MessageStrip design="Negative">{error}</MessageStrip>}
 
-      <Card header={<CardHeader titleText="Operator Identity & RBAC Context" subtitleText="Insufficient roles (e.g. VIEWER) are rejected deterministically with HTTP 403" />}>
+      <Card
+        header={
+          <CardHeader
+            titleText="Operator Identity & RBAC Context"
+            subtitleText="Try switching to VIEWER or ANALYST to verify HTTP 403 RBAC enforcement"
+          />
+        }
+      >
         <div className="card-body form-grid">
           <div>
             <Label>Approver ID</Label>
@@ -142,40 +152,86 @@ export function ApprovalCenterPage({ data, onUpdated }: Props) {
         </Card>
       ))}
 
-      <Card header={<CardHeader titleText="Execution Outcomes" subtitleText="Recorded post-dry-run idempotent executions" />}>
-        <div className="card-body">
-          {data.execution_outcomes.length === 0 ? (
-            <p className="muted">No actions executed yet. Approve a pending request above.</p>
-          ) : (
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Action ID</th>
-                  <th>Execution Mode</th>
-                  <th>Dry-Run Passed</th>
-                  <th>Idempotency Key</th>
-                  <th>Provider Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.execution_outcomes.map((ex) => (
-                  <tr key={ex.idempotency_key}>
-                    <td>{ex.action_id}</td>
-                    <td>
-                      <Tag colorScheme="7">{ex.execution_mode}</Tag>
-                    </td>
-                    <td>{ex.dry_run_passed ? "Yes" : "No"}</td>
-                    <td>
-                      <code>{ex.idempotency_key}</code>
-                    </td>
-                    <td>{ex.provider_response.status ?? "OK"}</td>
+      <div className="two-col">
+        <Card header={<CardHeader titleText="Execution Outcomes" subtitleText="Recorded post-dry-run idempotent executions" />}>
+          <div className="card-body">
+            {data.execution_outcomes.length === 0 ? (
+              <p className="muted">No actions executed yet. Approve a pending request above.</p>
+            ) : (
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Action ID</th>
+                    <th>Execution Mode</th>
+                    <th>Dry-Run Passed</th>
+                    <th>Idempotency Key</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </Card>
+                </thead>
+                <tbody>
+                  {data.execution_outcomes.map((ex) => (
+                    <tr key={ex.idempotency_key}>
+                      <td>{ex.action_id}</td>
+                      <td>
+                        <Tag colorScheme="7">{ex.execution_mode}</Tag>
+                      </td>
+                      <td>{ex.dry_run_passed ? "Yes" : "No"}</td>
+                      <td className="mono">{ex.idempotency_key}</td>
+                      <td>{ex.provider_response.status ?? "OK"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </Card>
+
+        <Card
+          header={
+            <CardHeader
+              titleText="Post-Hoc Realized Outcome (Simulator Evaluator Only)"
+              subtitleText="Evaluated against hidden LatentGroundTruthState strictly after execution"
+            />
+          }
+        >
+          <div className="card-body">
+            {data.post_hoc_realized ? (
+              <div className="stack-sm">
+                <MessageStrip design="Information" hideCloseButton>
+                  Demonstrates observation-noise gap: agents saw noisy ObservableERPState, while
+                  evaluator scores under hidden LatentGroundTruthState.
+                </MessageStrip>
+                <p>
+                  <strong>Action:</strong> {data.post_hoc_realized.selected_action_id}
+                </p>
+                <p>
+                  <strong>Realized Cost:</strong> $
+                  {data.post_hoc_realized.realized_cost.toLocaleString()}
+                </p>
+                <p>
+                  <strong>Realized Completion / Delay:</strong>{" "}
+                  {data.post_hoc_realized.realized_completion_days}d /{" "}
+                  {data.post_hoc_realized.realized_delay_days}d
+                </p>
+                <p>
+                  <strong>Realized Feasibility:</strong>{" "}
+                  <Tag
+                    colorScheme={
+                      data.post_hoc_realized.realized_feasibility === "FEASIBLE" ? "8" : "2"
+                    }
+                  >
+                    {data.post_hoc_realized.realized_feasibility}
+                  </Tag>
+                </p>
+              </div>
+            ) : (
+              <p className="muted">
+                Execute an approved action to compare predicted vs. latent realized outcomes.
+              </p>
+            )}
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

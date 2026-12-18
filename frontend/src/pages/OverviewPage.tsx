@@ -9,19 +9,23 @@ import {
   MessageStrip,
   Option,
   Select,
+  Tag,
   TextArea,
   Title,
 } from "@ui5/webcomponents-react";
 import { veritasApi } from "../api/client";
 import { OperatingModeBadge, VerdictBadge } from "../components/Badges";
-import type { OverviewResponse } from "../types/veritas";
+import type { ERPStateResponse, OverviewResponse } from "../types/veritas";
 
 interface Props {
   data: OverviewResponse;
+  erpState: ERPStateResponse;
   onRefresh: () => Promise<void>;
 }
 
-export function OverviewPage({ data, onRefresh }: Props) {
+type ErpTab = "suppliers" | "inventory" | "orders" | "sandbox";
+
+export function OverviewPage({ data, erpState, onRefresh }: Props) {
   const [scenarioType, setScenarioType] = useState<"prot_001" | "small_v1" | "medium_v1">(
     "prot_001",
   );
@@ -31,6 +35,7 @@ export function OverviewPage({ data, onRefresh }: Props) {
   const [alertText, setAlertText] = useState("");
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [erpTab, setErpTab] = useState<ErpTab>("suppliers");
 
   const handleRun = async () => {
     setRunning(true);
@@ -53,63 +58,102 @@ export function OverviewPage({ data, onRefresh }: Props) {
 
   return (
     <div className="page-grid">
-      <FlexBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" style={{ gap: "1rem" }}>
+      <div className="page-hero">
         <div>
-          <Title level="H3">Enterprise Overview</Title>
+          <Title level="H3">Enterprise Control Tower — Overview</Title>
           <p className="muted">
-            Scenario <strong>{data.scenario_id}</strong> (seed={data.seed}) — Deterministic core +
-            strict observable-state isolation
+            Scenario <strong>{data.scenario_id}</strong> (seed={data.seed}) · Observable state
+            strictly isolated from latent simulator truth
           </p>
         </div>
         <FlexBox alignItems="Center" style={{ gap: "0.5rem" }}>
           <OperatingModeBadge mode={data.operating_mode} />
           <VerdictBadge verdict={data.verification_verdict} />
         </FlexBox>
-      </FlexBox>
+      </div>
 
       {error && <MessageStrip design="Negative">{error}</MessageStrip>}
 
       <div className="kpi-grid">
-        <Card header={<CardHeader titleText="Selected Mitigation" subtitleText={data.active_disruption.id} />}>
+        <Card
+          header={
+            <CardHeader
+              titleText="Selected Optimal Mitigation"
+              subtitleText={`Disruption: ${data.active_disruption.id}`}
+            />
+          }
+        >
           <div className="card-body">
             <div className="kpi-value">{data.selected_action_id ?? "NONE"}</div>
             <p className="muted">
-              Cost:{" "}
-              {data.optimal_cost_amount !== null
-                ? `$${data.optimal_cost_amount.toLocaleString()} ${data.optimal_cost_currency}`
-                : "N/A"}
+              Deterministic Cost:{" "}
+              <strong>
+                {data.optimal_cost_amount !== null
+                  ? `$${data.optimal_cost_amount.toLocaleString()} ${data.optimal_cost_currency}`
+                  : "N/A"}
+              </strong>
             </p>
           </div>
         </Card>
 
-        <Card header={<CardHeader titleText="Exact Robustness Radius" subtitleText="Standardized PWA r*(x)" />}>
+        <Card
+          header={
+            <CardHeader
+              titleText="Exact Robustness Radius r*(x)"
+              subtitleText="Unit-scaled dimensionless margin"
+            />
+          }
+        >
           <div className="card-body">
-            <div className="kpi-value">
+            <div className="kpi-value ok">
               {data.is_infinite_radius ? "∞" : data.pwa_exact_radius.toFixed(4)}
             </div>
-            <p className="muted">Unit-consistent dimensionless margin</p>
+            <p className="muted">Invariant under physical unit rescaling</p>
           </div>
         </Card>
 
-        <Card header={<CardHeader titleText="Disruption Impacted Entity" subtitleText={data.active_disruption.disruption_type} />}>
+        <Card
+          header={
+            <CardHeader
+              titleText="Disruption Impact Target"
+              subtitleText={data.active_disruption.disruption_type}
+            />
+          }
+        >
           <div className="card-body">
-            <div className="kpi-value">{data.active_disruption.affected_entity_id}</div>
+            <div className="kpi-value warn">{data.active_disruption.affected_entity_id}</div>
             <p className="muted">
-              Delay: +{data.active_disruption.estimated_delay_days.toFixed(1)}d | Severity:{" "}
+              Delay: +{data.active_disruption.estimated_delay_days.toFixed(1)}d · Severity:{" "}
               {(data.active_disruption.severity * 100).toFixed(0)}%
             </p>
           </div>
         </Card>
 
-        <Card header={<CardHeader titleText="Tamper-Evident Audit Chain" subtitleText="SHA-256 Hash Linked" />}>
+        <Card
+          header={
+            <CardHeader
+              titleText="SHA-256 Audit Ledger"
+              subtitleText="Append-only governance chain"
+            />
+          }
+        >
           <div className="card-body">
-            <div className="kpi-value">{data.audit_chain_valid ? "VERIFIED" : "BROKEN"}</div>
-            <p className="muted">{data.audit_event_count} immutable events recorded</p>
+            <div className={`kpi-value ${data.audit_chain_valid ? "ok" : "danger"}`}>
+              {data.audit_chain_valid ? "VERIFIED" : "BROKEN"}
+            </div>
+            <p className="muted">{data.audit_event_count} hash-linked events</p>
           </div>
         </Card>
       </div>
 
-      <Card header={<CardHeader titleText="Scenario & Untrusted Alert Runner" subtitleText="Run reproducible Digital Twin workflows or test untrusted alert ingestion" />}>
+      <Card
+        header={
+          <CardHeader
+            titleText="Scenario & Untrusted Alert Runner"
+            subtitleText="Execute deterministic Digital Twin topologies or inject an untrusted supplier alert"
+          />
+        }
+      >
         <div className="card-body form-grid">
           <div>
             <Label>Scenario Topology</Label>
@@ -125,13 +169,13 @@ export function OverviewPage({ data, onRefresh }: Props) {
               }}
             >
               <Option data-value="prot_001" selected={scenarioType === "prot_001"}>
-                PROT-001 (Single-Component Procurement Disruption)
+                PROT-001 (16-Point Acceptance Prototype)
               </Option>
               <Option data-value="small_v1" selected={scenarioType === "small_v1"}>
-                small_v1 (Synthetic Twin Small)
+                small_v1 (Synthetic Digital Twin Small)
               </Option>
               <Option data-value="medium_v1" selected={scenarioType === "medium_v1"}>
-                medium_v1 (Synthetic Twin Medium)
+                medium_v1 (Synthetic Digital Twin Medium)
               </Option>
             </Select>
           </div>
@@ -151,7 +195,7 @@ export function OverviewPage({ data, onRefresh }: Props) {
           </div>
 
           <div>
-            <Label>Regret Threshold ε ($)</Label>
+            <Label>Materiality ε-Regret ($)</Label>
             <Input
               value={epsilon}
               onInput={(e) => setEpsilon(e.target.value)}
@@ -160,11 +204,11 @@ export function OverviewPage({ data, onRefresh }: Props) {
           </div>
 
           <div style={{ gridColumn: "1 / -1" }}>
-            <Label>Optional Untrusted Supplier Alert Text (Prompt-Injection Isolated)</Label>
+            <Label>Optional Untrusted Supplier Alert Text (Isolated inside &lt;untrusted_data&gt;)</Label>
             <TextArea
               rows={2}
               value={alertText}
-              placeholder="e.g. Carrier delay on PO-4500001 by 9 days (optional; leave blank for default scenario disruption)"
+              placeholder="e.g. Customs hold on PO-4500001 delaying delivery by 9 days (leave empty for default disruption)"
               onInput={(e) => setAlertText(e.target.value)}
               style={{ width: "100%" }}
             />
@@ -172,70 +216,231 @@ export function OverviewPage({ data, onRefresh }: Props) {
 
           <div>
             <Button design="Emphasized" disabled={running} onClick={handleRun}>
-              {running ? "Running 8-Role Pipeline..." : "Run Deterministic Pipeline"}
+              {running ? "Executing 8-Role Pipeline..." : "Run Deterministic Pipeline"}
             </Button>
           </div>
         </div>
       </Card>
 
-      <div className="two-col">
-        <Card header={<CardHeader titleText="Observable ERP Master Counts" subtitleText={data.provider_capabilities.notes} />}>
-          <div className="card-body">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Entity Type</th>
-                  <th>Count</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(data.entity_counts).map(([k, v]) => (
-                  <tr key={k}>
-                    <td>{k}</td>
-                    <td>{v}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <Card
+        header={
+          <CardHeader
+            titleText="Observable ERP Master, Uncertainty & SAP Sandbox Contract Explorer"
+            subtitleText={`Active Mode: ${erpState.operating_mode} · Zero silent fallback between SAP Sandbox and Digital Twin`}
+          />
+        }
+      >
+        <div className="card-body">
+          <div className="tab-strip">
+            <button
+              type="button"
+              className={`tab-btn ${erpTab === "suppliers" ? "active" : ""}`}
+              onClick={() => setErpTab("suppliers")}
+            >
+              Suppliers ({erpState.suppliers.length})
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${erpTab === "inventory" ? "active" : ""}`}
+              onClick={() => setErpTab("inventory")}
+            >
+              Inventory & Noise ({erpState.inventory_records.length})
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${erpTab === "orders" ? "active" : ""}`}
+              onClick={() => setErpTab("orders")}
+            >
+              PO / Production / Sales Orders ({erpState.purchase_orders.length} /{" "}
+              {erpState.production_orders.length} / {erpState.sales_orders.length})
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${erpTab === "sandbox" ? "active" : ""}`}
+              onClick={() => setErpTab("sandbox")}
+            >
+              SAP S/4HANA Sandbox Contracts ({erpState.sap_sandbox_recorded_suppliers.length + erpState.sap_sandbox_recorded_orders.length})
+            </button>
           </div>
-        </Card>
 
-        <Card header={<CardHeader titleText="Offline BPI 2019 Process Mining Baseline" subtitleText="ADR-0003 Isolated JSON Artifact" />}>
-          <div className="card-body">
-            {data.process_mining_summary ? (
-              <div className="stack-sm">
-                <p>
-                  <strong>Dataset:</strong> {data.process_mining_summary.dataset_name} (
-                  {data.process_mining_summary.mining_engine})
-                </p>
-                <p>
-                  <strong>Cases / Events:</strong> {data.process_mining_summary.total_cases} /{" "}
-                  {data.process_mining_summary.total_events}
-                </p>
-                <p>
-                  <strong>Conformance Fitness:</strong>{" "}
-                  {(data.process_mining_summary.conformance_fitness * 100).toFixed(1)}%
-                </p>
-                <p>
-                  <strong>Mean / P95 Case Duration:</strong>{" "}
-                  {data.process_mining_summary.mean_case_duration_days}d /{" "}
-                  {data.process_mining_summary.p95_case_duration_days}d
-                </p>
-                {data.process_mining_summary.bottleneck_edge && (
-                  <p>
-                    <strong>Top Bottleneck:</strong>{" "}
-                    {data.process_mining_summary.bottleneck_edge.source_activity} →{" "}
-                    {data.process_mining_summary.bottleneck_edge.target_activity} (
-                    {data.process_mining_summary.bottleneck_edge.p95_duration_days}d p95)
-                  </p>
-                )}
+          {erpTab === "suppliers" && (
+            <div style={{ overflowX: "auto" }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Country</th>
+                    <th>Lead Time (d)</th>
+                    <th>Reliability</th>
+                    <th>Switching Cost</th>
+                    <th>MOQ / Max Cap</th>
+                    <th>Provenance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {erpState.suppliers.map((s) => (
+                    <tr key={s.id}>
+                      <td><strong>{s.id}</strong></td>
+                      <td>{s.name}</td>
+                      <td>{s.country}</td>
+                      <td>{s.base_lead_time_days} ± {s.lead_time_std_days}</td>
+                      <td>{(s.reliability_score * 100).toFixed(1)}%</td>
+                      <td>${s.switching_cost.amount.toLocaleString()}</td>
+                      <td>{s.min_order_quantity} / {s.max_capacity_units}</td>
+                      <td><Tag colorScheme="7">{s.provenance.source_type}</Tag></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {erpTab === "inventory" && (
+            <div style={{ overflowX: "auto" }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Record ID</th>
+                    <th>Material</th>
+                    <th>Warehouse</th>
+                    <th>On Hand</th>
+                    <th>Reserved</th>
+                    <th>Observed 95% Interval</th>
+                    <th>Completeness</th>
+                    <th>Imputed?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {erpState.inventory_records.map((inv) => (
+                    <tr key={inv.id}>
+                      <td><strong>{inv.id}</strong></td>
+                      <td>{inv.material_id}</td>
+                      <td>{inv.warehouse_id}</td>
+                      <td>{inv.quantity_on_hand.value} {inv.quantity_on_hand.unit}</td>
+                      <td>{inv.reserved_quantity.value} {inv.reserved_quantity.unit}</td>
+                      <td>
+                        {inv.uncertainty.lower_95 !== null && inv.uncertainty.lower_95 !== undefined
+                          ? `[${inv.uncertainty.lower_95}, ${inv.uncertainty.upper_95}]`
+                          : "Exact / Unbanded"}
+                      </td>
+                      <td>{(inv.uncertainty.completeness_score * 100).toFixed(0)}%</td>
+                      <td>
+                        <Tag colorScheme={inv.uncertainty.is_imputed ? "2" : "8"}>
+                          {inv.uncertainty.is_imputed ? "IMPUTED" : "OBSERVED"}
+                        </Tag>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {erpTab === "orders" && (
+            <div className="two-col">
+              <div>
+                <Label>Purchase Orders</Label>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>PO ID</th>
+                      <th>Supplier</th>
+                      <th>Material</th>
+                      <th>Qty</th>
+                      <th>Unit Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {erpState.purchase_orders.map((po) => (
+                      <tr key={po.id}>
+                        <td><strong>{po.id}</strong></td>
+                        <td>{po.supplier_id}</td>
+                        <td>{po.items[0]?.material_id}</td>
+                        <td>{po.items[0]?.quantity.value}</td>
+                        <td>${po.items[0]?.unit_price.amount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ) : (
-              <p className="muted">No process mining summary loaded.</p>
-            )}
-          </div>
-        </Card>
-      </div>
+              <div>
+                <Label>Downstream Sales Orders</Label>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>SO ID</th>
+                      <th>Customer</th>
+                      <th>Qty</th>
+                      <th>Unit Rev</th>
+                      <th>Late Penalty/d</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {erpState.sales_orders.map((so) => (
+                      <tr key={so.id}>
+                        <td><strong>{so.id}</strong></td>
+                        <td>{so.customer_id}</td>
+                        <td>{so.ordered_quantity.value}</td>
+                        <td>${so.unit_revenue.amount}</td>
+                        <td>${so.late_penalty_per_day.amount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {erpTab === "sandbox" && (
+            <div className="stack-sm">
+              <MessageStrip design="Information" hideCloseButton>
+                {erpState.sap_sandbox_notice}
+              </MessageStrip>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Entity Type</th>
+                    <th>ID</th>
+                    <th>Summary</th>
+                    <th>Endpoint</th>
+                    <th>Provenance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {erpState.sap_sandbox_recorded_suppliers.map((s) => (
+                    <tr key={s.id}>
+                      <td>BusinessPartner</td>
+                      <td><strong>{s.id}</strong></td>
+                      <td>{s.name} ({s.country})</td>
+                      <td className="mono">{s.provenance.endpoint}</td>
+                      <td><Tag colorScheme="6">{s.provenance.source_type}</Tag></td>
+                    </tr>
+                  ))}
+                  {erpState.sap_sandbox_recorded_materials.map((m) => (
+                    <tr key={m.id}>
+                      <td>Product</td>
+                      <td><strong>{m.id}</strong></td>
+                      <td>{m.name} ({m.base_unit})</td>
+                      <td className="mono">{m.provenance.endpoint}</td>
+                      <td><Tag colorScheme="6">{m.provenance.source_type}</Tag></td>
+                    </tr>
+                  ))}
+                  {erpState.sap_sandbox_recorded_orders.map((po) => (
+                    <tr key={po.id}>
+                      <td>PurchaseOrder</td>
+                      <td><strong>{po.id}</strong></td>
+                      <td>Supplier {po.supplier_id} · {po.items[0]?.quantity.value} {po.items[0]?.material_id}</td>
+                      <td className="mono">{po.provenance.endpoint}</td>
+                      <td><Tag colorScheme="6">{po.provenance.source_type}</Tag></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

@@ -7,50 +7,63 @@ export function BenchmarksPage({ data }: { data: BenchmarksResponse }) {
   const tel = data.latest_run_telemetry;
   return (
     <div className="page-grid">
-      <FlexBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+      <div className="page-hero">
         <div>
           <Title level="H3">Research Benchmark & Process-Mining Telemetry</Title>
           <p className="muted">
-            Strict non-fabrication policy: only verified tool outputs and offline JSON artifacts
+            Zero fabricated metrics: only verified tool outputs and ADR-0003 isolated offline JSON
+            artifacts
           </p>
         </div>
         <OperatingModeBadge mode={data.operating_mode} />
-      </FlexBox>
+      </div>
 
       <MessageStrip design="Information" hideCloseButton>
         <Tag colorScheme="1">{data.phase7_benchmark_suite_status}</Tag> {data.notice}
       </MessageStrip>
 
-      <div className="two-col">
-        <Card header={<CardHeader titleText="Measured Scenario Telemetry" subtitleText={`${tel.scenario_id} (seed=${tel.seed})`} />}>
-          <div className="card-body stack-sm">
-            <p>
-              <strong>MILP Solve Time:</strong> {(tel.milp_solve_time_seconds * 1000).toFixed(2)} ms
-            </p>
-            <p>
-              <strong>Oracle Solve Time:</strong>{" "}
-              {tel.oracle_solve_time_seconds !== null
-                ? `${(tel.oracle_solve_time_seconds * 1000).toFixed(2)} ms`
-                : "N/A"}
-            </p>
-            <p>
-              <strong>Optimality Gap:</strong>{" "}
-              {tel.optimality_gap !== null ? tel.optimality_gap : "N/A"}
-            </p>
-            <p>
-              <strong>SimPy CRN Replications:</strong> {tel.sim_replications} (CRN:{" "}
-              {tel.crn_enabled ? "Enabled" : "Disabled"})
-            </p>
-            <p>
-              <strong>PWA Exact Radius / ε-Radius:</strong> {tel.pwa_exact_radius.toFixed(4)} /{" "}
-              {tel.epsilon_regret_radius !== null ? tel.epsilon_regret_radius.toFixed(4) : "—"}
+      <div className="kpi-grid">
+        <Card header={<CardHeader titleText="MILP Solve Latency" subtitleText={`${tel.scenario_id} (seed=${tel.seed})`} />}>
+          <div className="card-body">
+            <div className="kpi-value">{(tel.milp_solve_time_seconds * 1000).toFixed(2)} ms</div>
+            <p className="muted">Optimality Gap: {tel.optimality_gap ?? "N/A"}</p>
+          </div>
+        </Card>
+
+        <Card header={<CardHeader titleText="SimPy CRN Rollouts" subtitleText="Monte Carlo uncertainty" />}>
+          <div className="card-body">
+            <div className="kpi-value">{tel.sim_replications}</div>
+            <p className="muted">CRN Pairing: {tel.crn_enabled ? "Enabled" : "Disabled"}</p>
+          </div>
+        </Card>
+
+        <Card header={<CardHeader titleText="BPI 2019 Conformance Fitness" subtitleText={pm ? pm.mining_engine : "N/A"} />}>
+          <div className="card-body">
+            <div className="kpi-value ok">
+              {pm ? `${(pm.conformance_fitness * 100).toFixed(1)}%` : "—"}
+            </div>
+            <p className="muted">
+              {pm ? `Deviation Rate: ${(pm.deviation_rate * 100).toFixed(1)}%` : "Unavailable"}
             </p>
           </div>
         </Card>
 
-        <Card header={<CardHeader titleText="BPI Challenge 2019 DFG Bottlenecks" subtitleText={pm ? `Engine: ${pm.mining_engine}` : "Unavailable"} />}>
+        <Card header={<CardHeader titleText="P95 Case Duration" subtitleText="BPI 2019 Purchase-to-Pay" />}>
           <div className="card-body">
-            {pm ? (
+            <div className="kpi-value warn">
+              {pm ? `${pm.p95_case_duration_days} d` : "—"}
+            </div>
+            <p className="muted">
+              {pm ? `Mean: ${pm.mean_case_duration_days}d (${pm.total_cases} cases)` : ""}
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      {pm && (
+        <div className="two-col">
+          <Card header={<CardHeader titleText="Directly-Follows Graph (DFG) Bottlenecks" subtitleText="Sorted by P95 transition duration (days)" />}>
+            <div className="card-body">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -61,24 +74,50 @@ export function BenchmarksPage({ data }: { data: BenchmarksResponse }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {pm.dfg_edges.slice(0, 6).map((e) => (
-                    <tr key={`${e.source_activity}->${e.target_activity}`}>
-                      <td>
-                        {e.source_activity} → {e.target_activity}
-                      </td>
-                      <td>{e.frequency}</td>
-                      <td>{e.mean_duration_days}</td>
-                      <td>{e.p95_duration_days}</td>
-                    </tr>
-                  ))}
+                  {pm.dfg_edges.map((e) => {
+                    const isBottleneck =
+                      pm.bottleneck_edge?.source_activity === e.source_activity &&
+                      pm.bottleneck_edge?.target_activity === e.target_activity;
+                    return (
+                      <tr key={`${e.source_activity}->${e.target_activity}`}>
+                        <td>
+                          {e.source_activity} → {e.target_activity}{" "}
+                          {isBottleneck && <Tag colorScheme="2">BOTTLENECK</Tag>}
+                        </td>
+                        <td>{e.frequency}</td>
+                        <td>{e.mean_duration_days}</td>
+                        <td><strong>{e.p95_duration_days}</strong></td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
-            ) : (
-              <p className="muted">Run `make process-mining` to generate offline DFG summary JSON.</p>
-            )}
-          </div>
-        </Card>
-      </div>
+            </div>
+          </Card>
+
+          <Card header={<CardHeader titleText="Observed P2P Process Variants" subtitleText="Isolated JSON summary from offline pm4py pipeline" />}>
+            <div className="card-body stack-md">
+              {pm.top_variants.map((v, i) => (
+                <div key={i} className="stack-sm">
+                  <FlexBox justifyContent="SpaceBetween">
+                    <strong>
+                      Variant {i + 1} ({v.case_count} cases)
+                    </strong>
+                    <span className="mono">{(v.fraction * 100).toFixed(1)}%</span>
+                  </FlexBox>
+                  <div className="bar-track">
+                    <div
+                      className="bar-seg"
+                      style={{ width: `${v.fraction * 100}%`, backgroundColor: "#0a6ed1" }}
+                    />
+                  </div>
+                  <div className="muted">{v.activities.join(" → ")}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

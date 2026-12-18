@@ -5,10 +5,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.agents import AgentWorkflowState
 from backend.api.schemas import (
+    AlertSanitizationTestRequest,
+    AlertSanitizationTestResponse,
     ApprovalsStateResponse,
     AuditExplorerResponse,
     BenchmarksResponse,
     DisruptionInvestigationResponse,
+    ERPStateResponse,
     GraphImpactResponse,
     InteractivePerturbationRequest,
     InteractivePerturbationResponse,
@@ -52,6 +55,10 @@ def create_app(*, session: WorkspaceSession | None = None) -> FastAPI:
     async def get_overview() -> OverviewResponse:
         return await workspace.get_overview()
 
+    @app.get("/api/v1/erp/state", response_model=ERPStateResponse)
+    async def get_erp_state() -> ERPStateResponse:
+        return await workspace.get_erp_state()
+
     @app.post("/api/v1/scenarios/run", response_model=OverviewResponse)
     async def run_scenario(req: ScenarioRunRequest) -> OverviewResponse:
         try:
@@ -64,6 +71,15 @@ def create_app(*, session: WorkspaceSession | None = None) -> FastAPI:
     @app.get("/api/v1/disruptions/current", response_model=DisruptionInvestigationResponse)
     async def get_current_disruption() -> DisruptionInvestigationResponse:
         return await workspace.get_disruption()
+
+    @app.post("/api/v1/disruptions/test-alert", response_model=AlertSanitizationTestResponse)
+    async def test_alert_sanitization(
+        req: AlertSanitizationTestRequest,
+    ) -> AlertSanitizationTestResponse:
+        try:
+            return await workspace.test_alert_sanitization(req)
+        except GovernanceViolationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/v1/graph/impact", response_model=GraphImpactResponse)
     async def get_graph_impact() -> GraphImpactResponse:
