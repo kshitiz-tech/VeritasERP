@@ -1,7 +1,7 @@
 # VeritasERP: Robustness-Aware Enterprise AI Agent
 
-> **Implementation Status:** **Phase 5 (Agent Orchestration, Process Mining & Governance) Complete.**
-> Domain models, SQLAlchemy/Alembic persistence schema, seeded Digital Twin (`small_v1`/`medium_v1`/`large_v1`) with strict leakage isolation, `ERPDataProvider` + OData V2/V4 `SAPSandboxProvider`, NetworkX Knowledge Graph, statistical prediction baselines, SimPy Monte Carlo DES (CRN), OR-Tools MILP + exhaustive oracle, unit-consistent Decision Robustness Core (Stages A–F), deterministic 8-role `VeritasWorkflowOrchestrator` with bounded LLM adapter, RBAC/prompt-injection/audit-hash-chain `GovernanceService`, isolated offline `pm4py` process mining pipeline, and the reproducible 16-point `PROT-001` prototype are implemented and tested. Phases 6–8 (Enterprise Frontend, Experimental Benchmarks, Deployment & Publication) are upcoming.
+> **Implementation Status:** **Phase 6 (FastAPI API & Enterprise UI5 Frontend) Complete.**
+> Domain models, SQLAlchemy/Alembic persistence schema, seeded Digital Twin (`small_v1`/`medium_v1`/`large_v1`) with strict leakage isolation, `ERPDataProvider` + OData V2/V4 `SAPSandboxProvider`, NetworkX Knowledge Graph, statistical prediction baselines, SimPy Monte Carlo DES (CRN), OR-Tools MILP + exhaustive oracle, Decision Robustness Core (Stages A–F), 8-role `VeritasWorkflowOrchestrator`, RBAC/prompt-injection/audit-hash-chain `GovernanceService`, isolated offline `pm4py` process mining, FastAPI REST API (`/api/v1/*`), and the 8-page React + TypeScript + `@ui5/webcomponents-react` cockpit (including interactive Robustness Laboratory sliders) are implemented and tested. Phases 7–8 (Experimental Benchmarks, Deployment & Publication) are upcoming.
 
 ## Overview
 

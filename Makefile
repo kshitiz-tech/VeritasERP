@@ -1,4 +1,4 @@
-.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke demo-prototype process-mining
+.PHONY: sync lint format-check typecheck test test-cov db-up db-down migrate sap-smoke demo-prototype process-mining api-dev frontend-dev frontend-build
 
 sync:
 	uv sync --extra dev
@@ -35,3 +35,12 @@ demo-prototype:
 
 process-mining:
 	uv run python -m experiments.process_mining.bpi2019_pipeline
+
+api-dev:
+	uv run uvicorn backend.api.app:app --reload --host 127.0.0.1 --port 8000
+
+frontend-dev:
+	cd frontend && npm run dev
+
+frontend-build:
+	cd frontend && npm run typecheck && npm run build
