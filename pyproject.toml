@@ -75,5 +75,5 @@ plugins = ["pydantic.mypy"]
 files = ["backend"]
 
 [[tool.mypy.overrides]]
-module = ["alembic.*", "networkx.*", "ortools.*", "simpy.*", "sklearn.*"]
+module = ["alembic.*", "networkx.*", "ortools.*", "scipy.*", "simpy.*", "sklearn.*"]
 ignore_missing_imports = true
